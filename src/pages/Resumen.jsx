@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import Paginador from '../components/Paginador'
+import Cargando from '../components/Cargando'
+import { soles } from '../lib/formato'
 
 const POR_PAGINA_ALERTAS = 10
 
@@ -81,7 +83,7 @@ export default function Resumen() {
     cargar()
   }, [])
 
-  if (cargando) return <p className="text-sm text-ink-muted">Cargando...</p>
+  if (cargando) return <Cargando tarjetas={5} filas={4} />
 
   const totalPaginasAlertas = Math.max(1, Math.ceil(alertas.length / POR_PAGINA_ALERTAS))
   const alertasPaginadas = alertas.slice((paginaAlertas - 1) * POR_PAGINA_ALERTAS, paginaAlertas * POR_PAGINA_ALERTAS)
@@ -93,7 +95,7 @@ export default function Resumen() {
           <h2 className="text-2xl font-semibold text-ink mb-1">Resumen</h2>
           <p className="text-sm text-ink-muted">Vista general de tu inventario.</p>
         </div>
-        <Link to="/calidad" className="text-xs font-medium text-signal hover:underline whitespace-nowrap mt-1">
+        <Link to="/calidad" className="text-xs font-medium text-signal-ink hover:underline whitespace-nowrap mt-1">
           Revisar calidad de datos →
         </Link>
       </div>
@@ -105,12 +107,12 @@ export default function Resumen() {
         <Tarjeta label="Stock bajo" valor={stats.stockBajo} resaltar={stats.stockBajo > 0} to="/productos?filtro=stock_bajo" />
         <Tarjeta
           label="Valor a costo"
-          valor={`S/ ${stats.valorCosto.toFixed(2)}`}
+          valor={soles(stats.valorCosto)}
           nota={
             <>
-              A precio de venta: S/ {stats.valorVenta.toFixed(2)}
+              A precio de venta: {soles(stats.valorVenta)}
               {stats.sinCosto > 0 && (
-                <span className="block text-signal">{stats.sinCosto} con stock sin precio de compra</span>
+                <span className="block text-signal-ink">{stats.sinCosto} con stock sin precio de compra</span>
               )}
             </>
           }
@@ -121,7 +123,7 @@ export default function Resumen() {
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wide">Importaciones en camino</h3>
-            <Link to="/importaciones" className="text-xs font-medium text-signal hover:underline">Ver todas →</Link>
+            <Link to="/importaciones" className="text-xs font-medium text-signal-ink hover:underline">Ver todas →</Link>
           </div>
           <div className="bg-white border border-line rounded-lg divide-y divide-line">
             {transito.map((i) => {
@@ -134,7 +136,7 @@ export default function Resumen() {
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-mono font-medium text-ink">{i.codigo}</p>
                       {i.estado === 'parcial' && (
-                        <span className="text-[10px] font-mono uppercase tracking-wide bg-signal/10 text-signal px-1.5 py-0.5 rounded">parcial</span>
+                        <span className="text-[11px] font-mono uppercase tracking-wide bg-signal/10 text-signal-ink px-1.5 py-0.5 rounded">parcial</span>
                       )}
                     </div>
                     <p className="text-xs text-ink-muted">
@@ -146,7 +148,7 @@ export default function Resumen() {
                     </p>
                   </div>
                   {dias !== null && (
-                    <span className={`text-[10px] font-mono ${dias <= 3 ? 'text-danger' : 'text-ink-muted'}`}>
+                    <span className={`text-[11px] font-mono ${dias <= 3 ? 'text-danger' : 'text-ink-muted'}`}>
                       {dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}
                     </span>
                   )}
@@ -159,7 +161,7 @@ export default function Resumen() {
 
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wide">Alertas de stock</h3>
-        <Link to="/productos" className="text-xs font-medium text-signal hover:underline">Ver productos →</Link>
+        <Link to="/productos" className="text-xs font-medium text-signal-ink hover:underline">Ver productos →</Link>
       </div>
 
       {alertas.length === 0 ? (
@@ -170,16 +172,16 @@ export default function Resumen() {
         <>
           <div className="bg-white border border-line rounded-lg divide-y divide-line">
             {alertasPaginadas.map((a, i) => (
-              <Link key={i} to={`/productos?ver=${a.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-stone-100/60 transition">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${
-                    a.tipo === 'sin_stock' ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal'
+              <Link key={i} to={`/productos?ver=${a.id}`} className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 px-4 py-3 hover:bg-stone-100/60 transition">
+                <div className="flex items-start sm:items-center gap-2 min-w-0">
+                  <span className={`text-[11px] font-mono uppercase tracking-wide shrink-0 mt-0.5 sm:mt-0 px-1.5 py-0.5 rounded ${
+                    a.tipo === 'sin_stock' ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal-ink'
                   }`}>
                     {a.tipo === 'sin_stock' ? 'sin stock' : 'stock bajo'}
                   </span>
-                  <span className="text-sm font-medium text-ink truncate">{a.nombre}</span>
+                  <span className="text-sm font-medium text-ink break-words min-w-0">{a.nombre}</span>
                 </div>
-                <span className={`font-mono text-xs shrink-0 ${a.tipo === 'sin_stock' ? 'text-danger' : 'text-signal'}`}>
+                <span className={`font-mono text-xs shrink-0 ${a.tipo === 'sin_stock' ? 'text-danger' : 'text-signal-ink'}`}>
                   {a.detalle}
                 </span>
               </Link>
@@ -197,7 +199,7 @@ function Tarjeta({ label, valor, resaltar, critico, nota, to }) {
   return (
     <Contenedor {...(to ? { to } : {})} className={`block bg-white border border-line rounded-lg p-4 ${to ? 'hover:border-ink-muted/40 hover:shadow-sm transition' : ''}`}>
       <p className="text-xs text-ink-muted uppercase tracking-wide mb-1">{label}</p>
-      <p className={`text-2xl font-semibold font-mono ${resaltar ? (critico ? 'text-danger' : 'text-signal') : 'text-ink'}`}>
+      <p className={`text-2xl font-semibold font-mono ${resaltar ? (critico ? 'text-danger' : 'text-signal-ink') : 'text-ink'}`}>
         {valor}
       </p>
       {nota && <p className="text-[11px] text-ink-muted mt-1">{nota}</p>}

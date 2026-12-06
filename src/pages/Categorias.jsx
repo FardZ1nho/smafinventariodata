@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { traerTodo } from '../lib/reportes'
 import Paginador from '../components/Paginador'
+import Cargando from '../components/Cargando'
 
 const POR_PAGINA = 10
 
@@ -69,7 +70,7 @@ export default function Categorias() {
           onChange={(e) => setNombre(e.target.value)}
           placeholder="Nombre de la categoría (ej. Herramientas)"
           aria-label="Nombre de la nueva categoría"
-          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="flex-1 min-w-0 campo px-3 py-2 text-sm"
         />
         <button className="bg-ink text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink/90 transition">
           Agregar
@@ -79,7 +80,7 @@ export default function Categorias() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
-        <p className="text-sm text-ink-muted">Cargando...</p>
+        <Cargando />
       ) : categorias.length === 0 ? (
         <p className="text-sm text-ink-muted">Aún no hay categorías. Agrega la primera arriba.</p>
       ) : (
@@ -94,7 +95,7 @@ export default function Categorias() {
                       onChange={(e) => setEditando({ ...editando, nombre: e.target.value })}
                       aria-label="Nombre de la categoría"
                       autoFocus
-                      className="flex-1 rounded-md border border-line px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                      className="flex-1 campo px-3 py-1.5 text-sm"
                     />
                     <button className="bg-ink text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-ink/90">Guardar</button>
                     <button type="button" onClick={() => setEditando(null)} className="px-3 py-1.5 rounded-md border border-line text-xs text-ink-muted hover:bg-stone-100">

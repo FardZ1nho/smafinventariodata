@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { traerTodo } from '../lib/reportes'
 import Paginador from '../components/Paginador'
+import Cargando from '../components/Cargando'
 
 const POR_PAGINA = 10
 
@@ -79,14 +80,14 @@ export default function Almacenes() {
           onChange={(e) => setNombre(e.target.value)}
           placeholder="Nombre (ej. Almacén Los Olivos)"
           aria-label="Nombre del nuevo almacén"
-          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="flex-1 campo px-3 py-2 text-sm"
         />
         <input
           value={direccion}
           onChange={(e) => setDireccion(e.target.value)}
           placeholder="Dirección (opcional)"
           aria-label="Dirección del nuevo almacén"
-          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="flex-1 campo px-3 py-2 text-sm"
         />
         <button className="bg-ink text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink/90 transition whitespace-nowrap">
           Agregar
@@ -96,7 +97,7 @@ export default function Almacenes() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
-        <p className="text-sm text-ink-muted">Cargando...</p>
+        <Cargando />
       ) : almacenes.length === 0 ? (
         <p className="text-sm text-ink-muted">Aún no hay almacenes. Agrega el primero arriba.</p>
       ) : (
@@ -111,14 +112,14 @@ export default function Almacenes() {
                       onChange={(e) => setEditando({ ...editando, nombre: e.target.value })}
                       aria-label="Nombre del almacén"
                       autoFocus
-                      className="flex-1 rounded-md border border-line px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                      className="flex-1 campo px-3 py-1.5 text-sm"
                     />
                     <input
                       value={editando.direccion}
                       onChange={(e) => setEditando({ ...editando, direccion: e.target.value })}
                       placeholder="Dirección (opcional)"
                       aria-label="Dirección del almacén"
-                      className="flex-1 rounded-md border border-line px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                      className="flex-1 campo px-3 py-1.5 text-sm"
                     />
                     <div className="flex gap-2">
                       <button className="bg-ink text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-ink/90">Guardar</button>

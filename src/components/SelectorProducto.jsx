@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function SelectorProducto({ productos, value, onChange, placeholder = 'Buscar producto...' }) {
+export default function SelectorProducto({ productos, value, onChange, placeholder = 'Buscar producto...', id }) {
   const [query, setQuery] = useState('')
   const [abierto, setAbierto] = useState(false)
   const contenedorRef = useRef(null)
@@ -40,12 +40,20 @@ export default function SelectorProducto({ productos, value, onChange, placehold
   return (
     <div ref={contenedorRef} className="relative">
       <input
+        id={id}
         value={query}
         onChange={(e) => { setQuery(e.target.value); setAbierto(true); if (value) onChange('') }}
         onFocus={() => setAbierto(true)}
         placeholder={placeholder}
-        className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+        className="w-full campo px-3 py-2 text-sm"
       />
+      {/* La casilla es de una sola línea: debajo se muestra el nombre completo para no confundir productos parecidos */}
+      {productoSeleccionado && !abierto && (
+        <p className="text-xs text-ink mt-1 break-words">
+          <span className="font-medium">{productoSeleccionado.nombre}</span>
+          {productoSeleccionado.sku && <span className="font-mono text-ink-muted"> · {productoSeleccionado.sku}</span>}
+        </p>
+      )}
       {abierto && (
         <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-line rounded-md shadow-md">
           {filtrados.length === 0 ? (

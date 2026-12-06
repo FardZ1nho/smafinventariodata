@@ -1,9 +1,11 @@
+import { useVentana } from '../lib/useVentana'
 import { useEffect, useState } from 'react'
 import { nombresUsuarios } from '../lib/usuarios'
 
 // onConfirmarLlegada / onAnular devuelven un mensaje de error, o nada si salió bien.
 // onAnular es null para quien no es administrador.
 export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLlegada, onAnular }) {
+  const ventanaRef = useVentana(onClose)
   const m = movimiento
   const esTransferencia = m.tipo === 'transferencia'
   const anulado = Boolean(m.anulado_at)
@@ -37,15 +39,15 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="movimiento-detalle-titulo" className="bg-white w-full md:max-w-md md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" ref={ventanaRef} aria-labelledby="movimiento-detalle-titulo" className="bg-white w-full md:max-w-md md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-white">
           <h3 id="movimiento-detalle-titulo" className="font-semibold text-ink">Detalle del movimiento</h3>
-          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-xl leading-none">×</button>
+          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -my-2 -mr-2 flex items-center justify-center shrink-0">×</button>
         </div>
 
         <div className="p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-mono uppercase tracking-wide px-2 py-1 rounded ${m.tipo === 'entrada' ? 'bg-success/10 text-success' : m.tipo === 'salida' ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal'
+            <span className={`text-xs font-mono uppercase tracking-wide px-2 py-1 rounded ${m.tipo === 'entrada' ? 'bg-success/10 text-success' : m.tipo === 'salida' ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal-ink'
               }`}>
               {m.tipo}
             </span>
@@ -72,17 +74,17 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
           )}
 
           <div>
-            <p className="text-[10px] text-ink-muted uppercase tracking-wide">Producto</p>
+            <p className="text-[11px] text-ink-muted uppercase tracking-wide">Producto</p>
             <p className="text-sm font-medium text-ink">{m.productos?.nombre ?? 'Producto eliminado'}</p>
           </div>
 
           <div>
-            <p className="text-[10px] text-ink-muted uppercase tracking-wide">
+            <p className="text-[11px] text-ink-muted uppercase tracking-wide">
               {m.cantidad_esperada != null ? 'Cantidad recibida' : m.estado === 'en_transito' ? 'Cantidad pedida' : 'Cantidad'}
             </p>
             <p className="font-mono text-lg font-semibold text-ink">{m.cantidad} {m.productos?.unidad}</p>
             {m.cantidad_esperada != null && (
-              <p className="text-xs text-signal">
+              <p className="text-xs text-signal-ink">
                 Pedido: {m.cantidad_esperada} · {m.cantidad < m.cantidad_esperada
                   ? `faltaron ${m.cantidad_esperada - m.cantidad}`
                   : `sobraron ${m.cantidad - m.cantidad_esperada}`}
@@ -93,31 +95,31 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
           {esTransferencia ? (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] text-ink-muted uppercase tracking-wide">Desde</p>
+                <p className="text-[11px] text-ink-muted uppercase tracking-wide">Desde</p>
                 <p className="text-sm text-ink">{m.origen?.nombre ?? '—'}</p>
               </div>
               <div>
-                <p className="text-[10px] text-ink-muted uppercase tracking-wide">Hacia</p>
+                <p className="text-[11px] text-ink-muted uppercase tracking-wide">Hacia</p>
                 <p className="text-sm text-ink">{m.destino?.nombre ?? '—'}</p>
               </div>
             </div>
           ) : (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Almacén</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Almacén</p>
               <p className="text-sm text-ink">{m.almacenes?.nombre ?? '—'}</p>
             </div>
           )}
 
           {m.importaciones?.codigo && (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Código de importación</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Código de importación</p>
               <p className="text-sm font-mono text-ink">{m.importaciones.codigo}</p>
             </div>
           )}
 
           {m.estado === 'en_transito' && m.fecha_llegada_estimada && (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Llegada estimada</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Llegada estimada</p>
               <p className="text-sm text-ink">
                 {new Date(m.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { dateStyle: 'long' })}
               </p>
@@ -126,45 +128,45 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
 
           {m.motivo && (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Motivo</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Motivo</p>
               <p className="text-sm text-ink">{m.motivo}</p>
             </div>
           )}
           {m.numero_comprobante && (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">N° de comprobante</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">N° de comprobante</p>
               <p className="text-sm font-mono text-ink">{m.numero_comprobante}</p>
             </div>
           )}
           {m.nota && (
             <div>
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Nota</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Nota</p>
               <p className="text-sm text-ink">{m.nota}</p>
             </div>
           )}
 
           <div>
-            <p className="text-[10px] text-ink-muted uppercase tracking-wide">Fecha</p>
+            <p className="text-[11px] text-ink-muted uppercase tracking-wide">Fecha</p>
             <p className="text-sm text-ink">
               {new Date(m.created_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}
             </p>
           </div>
 
           <div>
-            <p className="text-[10px] text-ink-muted uppercase tracking-wide">Registrado por</p>
+            <p className="text-[11px] text-ink-muted uppercase tracking-wide">Registrado por</p>
             <p className="text-sm text-ink">{nombres[m.usuario_id] ?? '—'}</p>
           </div>
 
           {m.tipo === 'entrada' && m.recibido_at && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] text-ink-muted uppercase tracking-wide">Recibido el</p>
+                <p className="text-[11px] text-ink-muted uppercase tracking-wide">Recibido el</p>
                 <p className="text-sm text-ink">
                   {new Date(m.recibido_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] text-ink-muted uppercase tracking-wide">Recibido por</p>
+                <p className="text-[11px] text-ink-muted uppercase tracking-wide">Recibido por</p>
                 <p className="text-sm text-ink">{nombres[m.recibido_por] ?? '—'}</p>
               </div>
             </div>
@@ -182,17 +184,17 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
                 type="number" min="1" step="1"
                 value={cantidadRecibida}
                 onChange={(e) => setCantidadRecibida(e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm font-mono"
               />
               {cantidadValida && Number(cantidadRecibida) !== m.cantidad && (
-                <p className="text-xs text-signal">
+                <p className="text-xs text-signal-ink">
                   Se pidieron {m.cantidad}. Quedará registrada la diferencia y el stock sumará {cantidadRecibida}.
                 </p>
               )}
               <button
                 onClick={() => ejecutar(() => onConfirmarLlegada(m.id, Number(cantidadRecibida)))}
                 disabled={!cantidadValida || procesando}
-                className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+                className="w-full boton-principal py-2.5"
               >
                 {procesando ? 'Confirmando...' : 'Confirmar llegada al almacén'}
               </button>

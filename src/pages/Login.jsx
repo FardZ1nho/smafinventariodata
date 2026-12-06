@@ -80,7 +80,7 @@ export default function Login() {
           <h2 className="text-sm font-medium text-ink mb-6">{modo === 'entrar' ? 'Iniciar sesión' : 'Recuperar contraseña'}</h2>
 
           {modo === 'entrar' && sesionVencida && (
-            <p role="status" className="text-sm text-signal bg-signal/10 rounded-md px-3 py-2 mb-4">
+            <p role="status" className="text-sm text-signal-ink bg-signal/10 rounded-md px-3 py-2 mb-4">
               {sesionVencida === 'actualizacion'
                 ? 'El sistema se actualizó. Vuelve a iniciar sesión para ver las novedades.'
                 : 'Tu sesión se cerró porque pasaron 24 horas desde que ingresaste. Vuelve a iniciar sesión.'}
@@ -94,7 +94,7 @@ export default function Login() {
                   Si <strong>{email}</strong> está registrado, te enviamos un correo con un enlace para crear una contraseña nueva.
                   Revisa también la carpeta de spam.
                 </p>
-                <button type="button" onClick={() => cambiarModo('entrar')} className="text-sm font-medium text-signal hover:underline">
+                <button type="button" onClick={() => cambiarModo('entrar')} className="text-sm font-medium text-signal-ink hover:underline">
                   Volver a iniciar sesión
                 </button>
               </div>
@@ -109,7 +109,7 @@ export default function Login() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                    className="w-full campo px-3 py-2 text-sm"
                     placeholder="tucorreo@ejemplo.com"
                   />
                 </div>
@@ -117,7 +117,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={cargando}
-                  className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+                  className="w-full boton-principal py-2.5"
                 >
                   {cargando ? 'Enviando...' : 'Enviar enlace'}
                 </button>
@@ -136,14 +136,14 @@ export default function Login() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm"
                   placeholder="tucorreo@ejemplo.com"
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label htmlFor="contrasena" className="block text-sm font-medium text-ink">Contraseña</label>
-                  <button type="button" onClick={() => cambiarModo('recuperar')} className="text-xs text-signal hover:underline">
+                  <button type="button" onClick={() => cambiarModo('recuperar')} className="text-xs text-signal-ink hover:underline">
                     ¿Olvidaste tu contraseña?
                   </button>
                 </div>
@@ -154,7 +154,7 @@ export default function Login() {
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm"
                   placeholder="••••••••"
                 />
               </div>
@@ -164,7 +164,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={cargando}
-                className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+                className="w-full boton-principal py-2.5"
               >
                 {cargando ? 'Un momento...' : 'Entrar'}
               </button>

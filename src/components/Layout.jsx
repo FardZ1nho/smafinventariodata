@@ -1,23 +1,34 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useVentana } from '../lib/useVentana'
 import Novedades from './Novedades'
 
+// principal: va directo en la barra inferior del celular; el resto queda dentro de "Más".
+// corto: nombre que entra en la barra del celular.
 const linksBase = [
-  { to: '/', label: 'Resumen', icon: IconHome },
-  { to: '/productos', label: 'Productos', icon: IconBox },
-  { to: '/movimientos', label: 'Movimientos', icon: IconArrows },
-  { to: '/importaciones', label: 'Importaciones', icon: IconShip },
+  { to: '/', label: 'Resumen', icon: IconHome, principal: true },
+  { to: '/productos', label: 'Productos', icon: IconBox, principal: true },
+  { to: '/movimientos', label: 'Movimientos', corto: 'Movim.', icon: IconArrows, principal: true },
+  { to: '/importaciones', label: 'Importaciones', corto: 'Import.', icon: IconShip, principal: true },
   { to: '/almacenes', label: 'Almacenes', icon: IconWarehouse },
   { to: '/categorias', label: 'Categorías', icon: IconTag },
-  // soloEscritorio: no entra en la barra inferior del celular (desde ahí se llega por el Resumen)
-  { to: '/calidad', label: 'Calidad de datos', icon: IconLista, soloEscritorio: true },
+  { to: '/calidad', label: 'Calidad de datos', icon: IconLista },
 ]
 
 export default function Layout() {
   const { user, signOut, esAdmin } = useAuth()
+  const { pathname } = useLocation()
+  const [masAbierto, setMasAbierto] = useState(false)
   const links = esAdmin
     ? [...linksBase, { to: '/auditoria', label: 'Auditoría', icon: IconShield }]
     : linksBase
+  const principales = links.filter((l) => l.principal)
+  const secundarios = links.filter((l) => !l.principal)
+  const enSecundario = secundarios.some((l) => pathname.startsWith(l.to))
+
+  // Al cambiar de página se cierra el menú "Más"
+  useEffect(() => { setMasAbierto(false) }, [pathname])
 
   return (
     <div className="min-h-screen bg-stone md:flex">
@@ -77,24 +88,106 @@ export default function Layout() {
       </div>
 
       {/* Barra inferior - solo celular */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line flex z-10">
-        {links.filter((l) => !l.soloEscritorio).map(({ to, label, icon: Icon }) => (
+      <nav aria-label="Menú principal" className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line flex z-10 pb-[env(safe-area-inset-bottom)]">
+        {principales.map(({ to, label, corto, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${
-                isActive ? 'text-signal' : 'text-ink-muted'
+              `flex-1 min-w-0 flex flex-col items-center gap-1 pt-2.5 pb-2 text-xs font-medium ${
+                isActive ? 'text-signal-ink' : 'text-ink-muted'
               }`
             }
           >
-            <Icon className="w-5 h-5" />
-            {label}
+            {({ isActive }) => (
+              <>
+                <span className={`h-0.5 w-6 -mt-2.5 mb-1 rounded-full ${isActive ? 'bg-signal' : 'bg-transparent'}`} />
+                <Icon className="w-5 h-5" />
+                <span className="truncate max-w-full px-0.5">{corto ?? label}</span>
+              </>
+            )}
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => setMasAbierto(true)}
+          aria-haspopup="dialog"
+          aria-expanded={masAbierto}
+          className={`flex-1 min-w-0 flex flex-col items-center gap-1 pt-2.5 pb-2 text-xs font-medium ${
+            enSecundario ? 'text-signal-ink' : 'text-ink-muted'
+          }`}
+        >
+          <span className={`h-0.5 w-6 -mt-2.5 mb-1 rounded-full ${enSecundario ? 'bg-signal' : 'bg-transparent'}`} />
+          <IconMas className="w-5 h-5" />
+          Más
+        </button>
       </nav>
+
+      {masAbierto && (
+        <MenuMas
+          links={secundarios}
+          email={user?.email}
+          onSalir={signOut}
+          onClose={() => setMasAbierto(false)}
+        />
+      )}
     </div>
+  )
+}
+
+// Hoja que sube desde abajo con las secciones que no entran en la barra del celular
+function MenuMas({ links, email, onSalir, onClose }) {
+  const ventanaRef = useVentana(onClose)
+  return (
+    <div className="md:hidden fixed inset-0 bg-black/40 flex items-end z-50" onClick={onClose}>
+      <div
+        ref={ventanaRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Más secciones"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full rounded-t-2xl pb-[env(safe-area-inset-bottom)] outline-none"
+      >
+        <div className="flex justify-center pt-2.5 pb-1">
+          <span className="h-1 w-10 rounded-full bg-line" />
+        </div>
+        <div className="flex items-center justify-between px-5 pb-2">
+          <p className="text-xs font-mono uppercase tracking-widest text-ink-muted">Más secciones</p>
+          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -mr-2">×</button>
+        </div>
+        <nav className="px-3 pb-2">
+          {links.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-3.5 rounded-md text-base font-medium ${
+                  isActive ? 'bg-ink text-white' : 'text-ink hover:bg-stone-100'
+                }`
+              }
+            >
+              <Icon className="w-5 h-5 shrink-0" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="px-5 py-4 border-t border-line flex items-center justify-between gap-3">
+          <p className="text-xs text-ink-muted truncate">{email}</p>
+          <button onClick={onSalir} className="text-sm font-medium text-danger shrink-0 py-1">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function IconMas(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
   )
 }
 

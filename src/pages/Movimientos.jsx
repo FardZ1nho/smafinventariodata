@@ -7,6 +7,7 @@ import Paginador from '../components/Paginador'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloMovimientos, opcionesDescarga } from '../lib/reportes'
 import { fechaCorta } from '../lib/pdf'
+import Cargando from '../components/Cargando'
 
 const SELECT_MOVIMIENTO = '*, productos(nombre, unidad, tipo, sku), almacenes:almacen_id(nombre), origen:almacen_origen_id(nombre), destino:almacen_destino_id(nombre), importaciones(codigo)'
 const POR_PAGINA = 15
@@ -292,7 +293,7 @@ export default function Movimientos() {
                   onClick={() => actualizar('tipo', t)}
                   className={`flex-1 py-2 text-xs font-medium rounded capitalize transition ${
                     form.tipo === t
-                      ? `bg-white shadow-sm ${t === 'entrada' ? 'text-success' : t === 'salida' ? 'text-danger' : 'text-signal'}`
+                      ? `bg-white shadow-sm ${t === 'entrada' ? 'text-success' : t === 'salida' ? 'text-danger' : 'text-signal-ink'}`
                       : 'text-ink-muted'
                   }`}
                 >
@@ -302,8 +303,8 @@ export default function Movimientos() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-ink mb-1.5">Producto</label>
-              <SelectorProducto
+              <label htmlFor="mov-producto" className="block text-sm font-medium text-ink mb-1.5">Producto</label>
+              <SelectorProducto id="mov-producto"
                 productos={productos}
                 value={form.producto_id}
                 onChange={(id) => actualizar('producto_id', id)}
@@ -317,15 +318,15 @@ export default function Movimientos() {
             {form.tipo === 'transferencia' ? (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-ink mb-1.5">Desde</label>
-                  <select
+                  <label htmlFor="mov-desde" className="block text-sm font-medium text-ink mb-1.5">Desde</label>
+                  <select id="mov-desde"
                     value={form.almacen_origen_id}
                     onChange={(e) => {
                       const origen = e.target.value
                       // Origen y destino no pueden ser el mismo almacén
                       setForm((f) => ({ ...f, almacen_origen_id: origen, almacen_destino_id: f.almacen_destino_id === origen ? '' : f.almacen_destino_id }))
                     }}
-                    className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                    className="w-full campo px-3 py-2 text-sm"
                   >
                     <option value="">Elige...</option>
                     {almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
@@ -337,11 +338,11 @@ export default function Movimientos() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-ink mb-1.5">Hacia</label>
-                  <select
+                  <label htmlFor="mov-hacia" className="block text-sm font-medium text-ink mb-1.5">Hacia</label>
+                  <select id="mov-hacia"
                     value={form.almacen_destino_id}
                     onChange={(e) => actualizar('almacen_destino_id', e.target.value)}
-                    className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                    className="w-full campo px-3 py-2 text-sm"
                   >
                     <option value="">Elige...</option>
                     {almacenes
@@ -357,11 +358,11 @@ export default function Movimientos() {
               </div>
             ) : (
               <div>
-                <label className="block text-sm font-medium text-ink mb-1.5">Almacén</label>
-                <select
+                <label htmlFor="mov-almacen" className="block text-sm font-medium text-ink mb-1.5">Almacén</label>
+                <select id="mov-almacen"
                   value={form.almacen_id}
                   onChange={(e) => actualizar('almacen_id', e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm"
                 >
                   <option value="">Elige un almacén...</option>
                   {almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
@@ -375,12 +376,12 @@ export default function Movimientos() {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-ink mb-1.5">Cantidad</label>
-              <input
+              <label htmlFor="mov-cantidad" className="block text-sm font-medium text-ink mb-1.5">Cantidad</label>
+              <input id="mov-cantidad"
                 type="number" min="1"
                 value={form.cantidad}
                 onChange={(e) => actualizar('cantidad', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               />
             </div>
 
@@ -399,13 +400,13 @@ export default function Movimientos() {
                 {form.en_transito && (
                   <div className="space-y-3 border-l-2 border-signal/30 pl-3">
                     <div>
-                      <label className="block text-sm font-medium text-ink mb-1.5">Código de importación</label>
-                      <input
+                      <label htmlFor="mov-codigo-imp" className="block text-sm font-medium text-ink mb-1.5">Código de importación</label>
+                      <input id="mov-codigo-imp"
                         list="codigos-importacion"
                         value={form.codigo_importacion}
                         onChange={(e) => actualizar('codigo_importacion', e.target.value)}
                         placeholder="ej. IMP-2026-014"
-                        className="w-full rounded-md border border-line px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                        className="w-full campo px-3 py-2 text-sm font-mono"
                       />
                       <datalist id="codigos-importacion">
                         {importacionesExistentes.map((i) => <option key={i.id} value={i.codigo} />)}
@@ -425,21 +426,21 @@ export default function Movimientos() {
                     {!importacionCoincidente && form.codigo_importacion.trim() && (
                       <>
                         <div>
-                          <label className="block text-sm font-medium text-ink mb-1.5">Proveedor (opcional)</label>
-                          <input
+                          <label htmlFor="mov-proveedor" className="block text-sm font-medium text-ink mb-1.5">Proveedor (opcional)</label>
+                          <input id="mov-proveedor"
                             value={form.proveedor_importacion}
                             onChange={(e) => actualizar('proveedor_importacion', e.target.value)}
-                            className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                            className="w-full campo px-3 py-2 text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-ink mb-1.5">Fecha estimada de llegada</label>
-                          <input
+                          <label htmlFor="mov-fecha-llegada" className="block text-sm font-medium text-ink mb-1.5">Fecha estimada de llegada</label>
+                          <input id="mov-fecha-llegada"
                             type="date"
                             value={form.fecha_llegada_estimada}
                             onChange={(e) => actualizar('fecha_llegada_estimada', e.target.value)}
                             min={new Date().toISOString().split('T')[0]}
-                            className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                            className="w-full campo px-3 py-2 text-sm"
                           />
                         </div>
                       </>
@@ -451,14 +452,14 @@ export default function Movimientos() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium text-ink">Motivo</label>
+                <label htmlFor="mov-motivo" className="block text-sm font-medium text-ink">Motivo</label>
                 {form.tipo === 'salida' && (
                   <button
                     type="button"
                     onClick={() => actualizar('motivo', form.motivo.trim().toLowerCase() === 'venta' ? '' : 'Venta')}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition ${
                       form.motivo.trim().toLowerCase() === 'venta'
-                        ? 'bg-signal/10 border-signal/30 text-signal'
+                        ? 'bg-signal/10 border-signal/30 text-signal-ink'
                         : 'border-line text-ink-muted hover:bg-stone-100'
                     }`}
                   >
@@ -466,33 +467,33 @@ export default function Movimientos() {
                   </button>
                 )}
               </div>
-              <input
+              <input id="mov-motivo"
                 value={form.motivo}
                 onChange={(e) => actualizar('motivo', e.target.value)}
                 placeholder={form.tipo === 'entrada' ? 'Compra a proveedor' : form.tipo === 'salida' ? 'Venta' : 'Reposición de stock'}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               />
             </div>
 
             {form.tipo === 'salida' && form.motivo.trim().toLowerCase() === 'venta' && (
               <div>
-                <label className="block text-sm font-medium text-ink mb-1.5">N° de factura o comprobante</label>
-                <input
+                <label htmlFor="mov-comprobante" className="block text-sm font-medium text-ink mb-1.5">N° de factura o comprobante</label>
+                <input id="mov-comprobante"
                   value={form.numero_comprobante}
                   onChange={(e) => actualizar('numero_comprobante', e.target.value)}
                   placeholder="ej. F001-00123"
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-ink mb-1.5">Nota (opcional)</label>
-              <textarea
+              <label htmlFor="mov-nota" className="block text-sm font-medium text-ink mb-1.5">Nota (opcional)</label>
+              <textarea id="mov-nota"
                 value={form.nota}
                 onChange={(e) => actualizar('nota', e.target.value)}
                 rows={2}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal resize-none"
+                className="w-full campo px-3 py-2 text-sm resize-none"
               />
             </div>
 
@@ -502,7 +503,7 @@ export default function Movimientos() {
             <button
               type="submit"
               disabled={guardando}
-              className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+              className="w-full boton-principal py-2.5"
             >
               {guardando ? 'Registrando...' : 'Registrar movimiento'}
             </button>
@@ -515,7 +516,7 @@ export default function Movimientos() {
             <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wide">Historial</h3>
             <div className="flex items-center gap-3">
               {(filtroTipo !== 'todos' || filtroProducto || fechaDesde || fechaHasta) && (
-                <button onClick={limpiarFiltros} className="text-xs font-medium text-signal hover:underline">
+                <button onClick={limpiarFiltros} className="text-xs font-medium text-signal-ink hover:underline">
                   Limpiar filtros
                 </button>
               )}
@@ -562,20 +563,20 @@ export default function Movimientos() {
               type="date"
               value={fechaDesde}
               onChange={(e) => actualizarFiltro(setFechaDesde, e.target.value)}
-              className="rounded-md border border-line px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+              className="campo px-2.5 py-1.5 text-xs"
               title="Desde"
             />
             <input
               type="date"
               value={fechaHasta}
               onChange={(e) => actualizarFiltro(setFechaHasta, e.target.value)}
-              className="rounded-md border border-line px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+              className="campo px-2.5 py-1.5 text-xs"
               title="Hasta"
             />
           </div>
 
           {cargando ? (
-            <p className="text-sm text-ink-muted">Cargando...</p>
+            <Cargando />
           ) : movimientos.length === 0 ? (
             <p className="text-sm text-ink-muted">No hay movimientos con esos filtros.</p>
           ) : (
@@ -589,12 +590,12 @@ export default function Movimientos() {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className={`text-sm font-medium text-ink truncate ${m.anulado_at ? 'line-through' : ''}`}>{m.productos?.nombre ?? 'Producto eliminado'}</p>
+                        <p className={`text-sm font-medium text-ink break-words min-w-0 ${m.anulado_at ? 'line-through' : ''}`}>{m.productos?.nombre ?? 'Producto eliminado'}</p>
                         {m.anulado_at && (
-                          <span className="text-[10px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">anulado</span>
+                          <span className="text-[11px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">anulado</span>
                         )}
                         {!m.anulado_at && m.estado === 'en_transito' && (
-                          <span className="text-[10px] font-mono uppercase tracking-wide bg-signal/10 text-signal px-1.5 py-0.5 rounded">tránsito</span>
+                          <span className="text-[11px] font-mono uppercase tracking-wide bg-signal/10 text-signal-ink px-1.5 py-0.5 rounded">tránsito</span>
                         )}
                       </div>
                       <p className="text-xs text-ink-muted">

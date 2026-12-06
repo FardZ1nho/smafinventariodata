@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useVentana } from '../lib/useVentana'
 
 // Aviso de novedades: aparece una sola vez por usuario (en cada dispositivo) después de una actualización.
 // Para un aviso nuevo en el futuro, cambiar VERSION y el contenido de PASOS.
@@ -60,10 +61,10 @@ const PASOS = [
         <div className="px-3 py-2.5 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm text-ink">Mango de aluminio</p>
-            <p className="text-xs text-ink-muted">Almacén Centro · <span className="font-mono">8 und</span><span className="text-signal"> de 10 pedidas</span></p>
+            <p className="text-xs text-ink-muted">Almacén Centro · <span className="font-mono">8 und</span><span className="text-signal-ink"> de 10 pedidas</span></p>
             <p className="text-[11px] text-ink-muted">Recibido 28 oct 2026, 15:30 · María</p>
           </div>
-          <span className="text-[10px] font-mono uppercase tracking-wide bg-success/10 text-success px-1.5 py-0.5 rounded">llegó</span>
+          <span className="text-[11px] font-mono uppercase tracking-wide bg-success/10 text-success px-1.5 py-0.5 rounded">llegó</span>
         </div>
       </div>
     ),
@@ -81,10 +82,10 @@ const PASOS = [
             Descargar <span className="text-ink-muted">▾</span>
           </span>
           <div className="mt-1 w-56 bg-white border border-line rounded-md shadow-lg py-1 text-left">
-            <p className="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wide text-ink-muted">PDF</p>
+            <p className="px-3 pt-2 pb-1 text-[11px] font-mono uppercase tracking-wide text-ink-muted">PDF</p>
             <p className="px-3 py-1.5 text-xs text-ink bg-stone-100">Todos los almacenes</p>
             <p className="px-3 py-1.5 text-xs text-ink">Solo Almacén Centro</p>
-            <p className="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wide text-ink-muted border-t border-line mt-1">Excel</p>
+            <p className="px-3 pt-2 pb-1 text-[11px] font-mono uppercase tracking-wide text-ink-muted border-t border-line mt-1">Excel</p>
             <p className="px-3 py-1.5 text-xs text-ink">Todos los almacenes</p>
             <p className="px-3 py-1.5 text-xs text-ink">Solo Almacén Centro</p>
           </div>
@@ -101,7 +102,7 @@ const PASOS = [
           <div>
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-ink line-through">Tornillo hexagonal 1/2</p>
-              <span className="text-[10px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">anulado</span>
+              <span className="text-[11px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">anulado</span>
             </div>
             <p className="text-xs text-ink-muted">Almacén Centro · Venta · 28 oct</p>
           </div>
@@ -129,7 +130,7 @@ const PASOS = [
         {['C00101 · 8 und en stock', 'Adaptador 4" · 3 und en stock'].map((t) => (
           <div key={t} className="flex items-center justify-between px-3 py-2 border-b border-line last:border-0">
             <p className="text-xs text-ink-muted">{t}</p>
-            <span className="text-xs font-medium text-signal">Editar</span>
+            <span className="text-xs font-medium text-signal-ink">Editar</span>
           </div>
         ))}
         <div className="px-3 py-2.5 border-t border-line flex items-center justify-between">
@@ -145,18 +146,18 @@ const PASOS = [
     vista: (
       <div className="grid grid-cols-3 gap-2 text-left">
         <div className="bg-white border border-line rounded-md p-2.5 ring-2 ring-signal/30">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wide">Sin stock</p>
+          <p className="text-[11px] text-ink-muted uppercase tracking-wide">Sin stock</p>
           <p className="text-lg font-semibold font-mono text-danger">113</p>
-          <p className="text-[10px] text-signal">Ver productos →</p>
+          <p className="text-[11px] text-signal-ink">Ver productos →</p>
         </div>
         <div className="bg-white border border-line rounded-md p-2.5">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wide">Stock bajo</p>
-          <p className="text-lg font-semibold font-mono text-signal">89</p>
+          <p className="text-[11px] text-ink-muted uppercase tracking-wide">Stock bajo</p>
+          <p className="text-lg font-semibold font-mono text-signal-ink">89</p>
         </div>
         <div className="bg-white border border-line rounded-md p-2.5">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wide">Valor a costo</p>
+          <p className="text-[11px] text-ink-muted uppercase tracking-wide">Valor a costo</p>
           <p className="text-sm font-semibold font-mono text-ink">S/ 52,310</p>
-          <p className="text-[10px] text-ink-muted">Venta: S/ 76,024</p>
+          <p className="text-[11px] text-ink-muted">Venta: S/ 76,024</p>
         </div>
       </div>
     ),
@@ -166,12 +167,12 @@ const PASOS = [
     texto: 'Por seguridad, la sesión se cierra sola 24 horas después de entrar: cada día vuelves a iniciar sesión. Si olvidas tu contraseña, usa "¿Olvidaste tu contraseña?" en el login y te llegará un correo para crear una nueva.',
     vista: (
       <div className="bg-white border border-line rounded-md p-4 text-left max-w-xs mx-auto">
-        <p className="text-sm text-signal bg-signal/10 rounded-md px-3 py-2 mb-3 text-xs">
+        <p className="text-sm text-signal-ink bg-signal/10 rounded-md px-3 py-2 mb-3 text-xs">
           Tu sesión se cerró porque pasaron 24 horas desde que ingresaste.
         </p>
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-medium text-ink">Contraseña</span>
-          <span className="text-[11px] text-signal underline">¿Olvidaste tu contraseña?</span>
+          <span className="text-[11px] text-signal-ink underline">¿Olvidaste tu contraseña?</span>
         </div>
         <div className="rounded-md border border-line px-3 py-1.5 text-xs text-ink-muted">••••••••</div>
       </div>
@@ -196,13 +197,8 @@ export default function Novedades() {
     setPaso(0)
   }, [user?.id])
 
-  // Escape también cierra
-  useEffect(() => {
-    if (!abierto) return
-    function tecla(e) { if (e.key === 'Escape') cerrar() }
-    document.addEventListener('keydown', tecla)
-    return () => document.removeEventListener('keydown', tecla)
-  })
+  // Esc, foco y Tab dentro de la ventana
+  const ventanaRef = useVentana(cerrar, abierto)
 
   function cerrar() {
     try { localStorage.setItem(claveVista(user.id), '1') } catch { /* sin almacenamiento: volverá a aparecer */ }
@@ -216,6 +212,7 @@ export default function Novedades() {
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-[60] p-0 md:p-4">
       <div
+        ref={ventanaRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="novedades-titulo"
@@ -223,18 +220,18 @@ export default function Novedades() {
       >
         <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-signal mb-1">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-signal-ink mb-1">
               Novedades · {paso + 1} de {PASOS.length}
             </p>
             <h3 id="novedades-titulo" className="text-lg font-semibold text-ink">{actual.titulo}</h3>
           </div>
-          <button onClick={cerrar} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-xl leading-none">×</button>
+          <button onClick={cerrar} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -my-2 -mr-2 flex items-center justify-center shrink-0">×</button>
         </div>
 
         <div className="px-5 pb-4 overflow-y-auto space-y-4">
           <p className="text-sm text-ink-muted">{actual.texto}</p>
           <div aria-hidden={paso > 0 ? 'true' : undefined} className="bg-stone-100/60 border border-line rounded-lg p-3 select-none">
-            {paso > 0 && <p className="text-[10px] font-mono uppercase tracking-wide text-ink-muted mb-2">Vista previa · datos de ejemplo</p>}
+            {paso > 0 && <p className="text-[11px] font-mono uppercase tracking-wide text-ink-muted mb-2">Vista previa · datos de ejemplo</p>}
             {actual.vista}
           </div>
         </div>

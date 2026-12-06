@@ -1,9 +1,11 @@
+import { useVentana } from '../lib/useVentana'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { subirFotoProducto } from '../lib/imagenes'
 import SelectorProducto from './SelectorProducto'
 
 export default function ProductoForm({ producto, categorias, productosSimples, onClose, onSaved }) {
+  const ventanaRef = useVentana(onClose)
   const esEdicion = !!producto
   const [form, setForm] = useState({
     nombre: producto?.nombre ?? '',
@@ -122,10 +124,10 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="producto-form-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" ref={ventanaRef} aria-labelledby="producto-form-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-white">
           <h3 id="producto-form-titulo" className="font-semibold text-ink">{esEdicion ? 'Editar producto' : 'Nuevo producto'}</h3>
-          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-xl leading-none">×</button>
+          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -my-2 -mr-2 flex items-center justify-center shrink-0">×</button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
@@ -156,7 +158,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
               id="pf-nombre"
               value={form.nombre}
               onChange={(e) => actualizar('nombre', e.target.value)}
-              className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+              className="w-full campo px-3 py-2 text-sm"
               placeholder="Bull Float 1.20m"
             />
           </div>
@@ -198,7 +200,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                 id="pf-sku"
                 value={form.sku}
                 onChange={(e) => actualizar('sku', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm font-mono"
                 placeholder="BF-120"
               />
             </div>
@@ -208,7 +210,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                 id="pf-categoria"
                 value={form.categoria_id}
                 onChange={(e) => actualizar('categoria_id', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               >
                 <option value="">Sin categoría</option>
                 {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -224,7 +226,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                 id="pf-precio-compra"
                 value={form.precio_compra}
                 onChange={(e) => actualizar('precio_compra', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -234,7 +236,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                 id="pf-precio-venta"
                 value={form.precio_venta}
                 onChange={(e) => actualizar('precio_venta', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -243,7 +245,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                 id="pf-unidad"
                 value={form.unidad}
                 onChange={(e) => actualizar('unidad', e.target.value)}
-                className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                className="w-full campo px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -255,7 +257,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
               id="pf-stock-minimo"
               value={form.stock_minimo}
               onChange={(e) => actualizar('stock_minimo', e.target.value)}
-              className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+              className="w-full campo px-3 py-2 text-sm"
             />
           </div>
 
@@ -270,7 +272,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
             <div className="border-t border-line pt-4">
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-sm font-medium text-ink">Componentes del kit</label>
-                <button type="button" onClick={agregarComponente} className="text-xs font-medium text-signal hover:underline">
+                <button type="button" onClick={agregarComponente} className="text-xs font-medium text-signal-ink hover:underline">
                   + Agregar pieza
                 </button>
               </div>
@@ -298,7 +300,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
                       aria-label="Cantidad de la pieza"
                       value={comp.cantidad}
                       onChange={(e) => actualizarComponente(i, 'cantidad', e.target.value)}
-                      className="w-16 rounded-md border border-line px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                      className="w-16 campo px-2 py-2 text-sm text-center"
                     />
                     <button type="button" onClick={() => quitarComponente(i)} aria-label="Quitar pieza" className="text-danger text-lg leading-none px-1">×</button>
                   </div>
@@ -313,7 +315,7 @@ export default function ProductoForm({ producto, categorias, productosSimples, o
             <button type="button" onClick={onClose} className="flex-1 border border-line rounded-md py-2.5 text-sm font-medium text-ink hover:bg-stone-100 transition">
               Cancelar
             </button>
-            <button type="submit" disabled={guardando} className="flex-1 bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50">
+            <button type="submit" disabled={guardando} className="flex-1 boton-principal py-2.5">
               {guardando ? 'Guardando...' : 'Guardar'}
             </button>
           </div>

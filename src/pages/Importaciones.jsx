@@ -5,12 +5,13 @@ import ImportacionDetalle from '../components/ImportacionDetalle'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloListadoImportaciones, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
+import Cargando from '../components/Cargando'
 
 const POR_PAGINA = 10
 
 const ETIQUETA_ESTADO = {
-  en_transito: { texto: 'En tránsito', color: 'text-signal bg-signal/10' },
-  parcial: { texto: 'Parcial', color: 'text-signal bg-signal/10' },
+  en_transito: { texto: 'En tránsito', color: 'text-signal-ink bg-signal/10' },
+  parcial: { texto: 'Parcial', color: 'text-signal-ink bg-signal/10' },
   confirmado: { texto: 'Confirmado', color: 'text-success bg-success/10' },
   sin_movimientos: { texto: 'Sin productos', color: 'text-ink-muted bg-stone-100' },
 }
@@ -81,7 +82,7 @@ export default function Importaciones() {
           value={busqueda}
           onChange={(e) => actualizarFiltro(setBusqueda, e.target.value)}
           placeholder="Buscar por código o proveedor..."
-          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="flex-1 campo px-3 py-2 text-sm"
         />
         <div className="flex rounded-md bg-stone-100 p-1 w-fit flex-wrap">
           {['todas', 'en_transito', 'parcial', 'confirmado'].map((e) => (
@@ -99,7 +100,7 @@ export default function Importaciones() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
-        <p className="text-sm text-ink-muted">Cargando...</p>
+        <Cargando />
       ) : paginadas.length === 0 ? (
         <p className="text-sm text-ink-muted">No hay importaciones con esos filtros.</p>
       ) : (
@@ -118,7 +119,7 @@ export default function Importaciones() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-mono font-medium text-ink">{i.codigo}</span>
-                      <span className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${ETIQUETA_ESTADO[i.estado].color}`}>
+                      <span className={`text-[11px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${ETIQUETA_ESTADO[i.estado].color}`}>
                         {ETIQUETA_ESTADO[i.estado].texto}
                       </span>
                     </div>
@@ -126,7 +127,7 @@ export default function Importaciones() {
                       {i.proveedor && <>{i.proveedor} · </>}
                       {i.total_lineas} producto{i.total_lineas === 1 ? '' : 's'} · {i.total_unidades} unidades
                       {i.unidades_esperadas != null && i.unidades_esperadas !== i.total_unidades && (
-                        <span className="text-signal"> de {i.unidades_esperadas} pedidas</span>
+                        <span className="text-signal-ink"> de {i.unidades_esperadas} pedidas</span>
                       )}
                       {i.estado === 'confirmado' && i.ultima_recepcion ? (
                         <> · recibido {new Date(i.ultima_recepcion).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}</>

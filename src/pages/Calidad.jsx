@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { soles } from '../lib/formato'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { modeloCalidad, opcionesDescarga, traerTodo } from '../lib/reportes'
@@ -21,7 +22,6 @@ function repetidos(productos, clave) {
   return Object.values(grupos).filter((g) => g.length > 1).flat()
 }
 
-const soles = (v) => `S/ ${Number(v || 0).toFixed(2)}`
 
 export default function Calidad() {
   const { perfil } = useAuth()
@@ -164,7 +164,7 @@ export default function Calidad() {
                       <p className="text-xs text-ink-muted">{p.porque}</p>
                     </div>
                     <span className={`text-xs font-mono px-2 py-0.5 rounded shrink-0 ${
-                      p.productos.length === 0 ? 'bg-success/10 text-success' : p.grave ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal'
+                      p.productos.length === 0 ? 'bg-success/10 text-success' : p.grave ? 'bg-danger/10 text-danger' : 'bg-signal/10 text-signal-ink'
                     }`}>
                       {p.productos.length === 0 ? 'OK' : p.productos.length}
                     </span>
@@ -174,14 +174,14 @@ export default function Calidad() {
                       {visibles.map((prod) => (
                         <li key={prod.id} className="flex items-center justify-between gap-3 px-4 py-2">
                           <div className="min-w-0">
-                            <p className="text-sm text-ink truncate">{prod.nombre}</p>
+                            <p className="text-sm text-ink break-words">{prod.nombre}</p>
                             <p className="text-[11px] text-ink-muted">
                               {p.detalle ? p.detalle(prod) : prod.sku ? `SKU ${prod.sku}` : 'Sin SKU'}
                             </p>
                           </div>
                           <button
                             onClick={() => setProductoEditar(prod)}
-                            className="text-xs font-medium text-signal hover:underline shrink-0"
+                            className="text-xs font-medium text-signal-ink hover:underline shrink-0"
                           >
                             Editar
                           </button>

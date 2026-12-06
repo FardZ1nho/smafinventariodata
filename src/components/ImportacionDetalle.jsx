@@ -1,3 +1,4 @@
+import { useVentana } from '../lib/useVentana'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { nombresUsuarios } from '../lib/usuarios'
@@ -6,14 +7,20 @@ import { useAuth } from '../context/AuthContext'
 import BotonDescarga from './BotonDescarga'
 
 const ETIQUETA_ESTADO = {
-  en_transito: { texto: 'En tránsito', color: 'text-signal bg-signal/10' },
-  parcial: { texto: 'Parcial', color: 'text-signal bg-signal/10' },
+  en_transito: { texto: 'En tránsito', color: 'text-signal-ink bg-signal/10' },
+  parcial: { texto: 'Parcial', color: 'text-signal-ink bg-signal/10' },
   confirmado: { texto: 'Confirmado', color: 'text-success bg-success/10' },
   sin_movimientos: { texto: 'Sin productos', color: 'text-ink-muted bg-stone-100' },
 }
 
 export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
-  const { perfil } = useAuth()
+  const ventanaRef = useVentana(onClose)
+  const { perfil, esAdmin } = useAuth()
+  // Datos generales de la importación (se pueden editar)
+  const [datos, setDatos] = useState(importacion)
+  // Formulario de edición (solo administradores): { codigo, proveedor, fecha }
+  const [editando, setEditando] = useState(null)
+  const [guardando, setGuardando] = useState(false)
   const [lineas, setLineas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -63,6 +70,40 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
     setConfirmando(false)
   }
 
+  async function guardarEdicion() {
+    const codigo = editando.codigo.trim()
+    if (!codigo) { setError('El código no puede quedar vacío.'); return }
+    if (!editando.fecha) { setError('Indica la fecha estimada de llegada.'); return }
+    setGuardando(true)
+    setError('')
+    const cambios = {
+      codigo,
+      proveedor: editando.proveedor.trim() || null,
+      fecha_llegada_estimada: editando.fecha,
+    }
+    const { error } = await supabase.from('importaciones').update(cambios).eq('id', datos.id)
+    if (error) {
+      setError(error.message.includes('duplicate') ? 'Ya existe otra importación con ese código.' : error.message)
+      setGuardando(false)
+      return
+    }
+    // Las líneas que siguen en camino llevan su propia copia de la fecha: se actualiza también
+    if (cambios.fecha_llegada_estimada !== datos.fecha_llegada_estimada) {
+      const { error: errorLineas } = await supabase
+        .from('movimientos')
+        .update({ fecha_llegada_estimada: cambios.fecha_llegada_estimada })
+        .eq('importacion_id', datos.id)
+        .eq('estado', 'en_transito')
+        .is('anulado_at', null)
+      if (errorLineas) setError(`Se guardó la importación, pero no la fecha de sus productos: ${errorLineas.message}`)
+    }
+    setDatos({ ...datos, ...cambios })
+    setEditando(null)
+    setGuardando(false)
+    await cargar()
+    onCambio()
+  }
+
   // Las líneas anuladas se muestran, pero no cuentan para el estado de la importación
   const vigentes = lineas.filter((l) => !l.anulado_at)
   const pendientes = vigentes.filter((l) => l.estado === 'en_transito').length
@@ -70,29 +111,85 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="importacion-detalle-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" ref={ventanaRef} aria-labelledby="importacion-detalle-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 border-b border-line flex items-start justify-between sticky top-0 bg-white">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <h3 id="importacion-detalle-titulo" className="font-semibold text-ink font-mono">{importacion.codigo}</h3>
-              <span className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${ETIQUETA_ESTADO[estado].color}`}>
+              <h3 id="importacion-detalle-titulo" className="font-semibold text-ink font-mono">{datos.codigo}</h3>
+              <span className={`text-[11px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${ETIQUETA_ESTADO[estado].color}`}>
                 {ETIQUETA_ESTADO[estado].texto}
               </span>
             </div>
             <p className="text-xs text-ink-muted">
-              {importacion.proveedor && <>{importacion.proveedor} · </>}
-              {estado === 'confirmado' && importacion.ultima_recepcion ? (
-                <>recibido {new Date(importacion.ultima_recepcion).toLocaleDateString('es-PE', { dateStyle: 'medium' })}</>
-              ) : importacion.fecha_llegada_estimada && (
-                <>llegada prevista {new Date(importacion.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { dateStyle: 'medium' })}</>
+              {datos.proveedor && <>{datos.proveedor} · </>}
+              {estado === 'confirmado' && datos.ultima_recepcion ? (
+                <>recibido {new Date(datos.ultima_recepcion).toLocaleDateString('es-PE', { dateStyle: 'medium' })}</>
+              ) : datos.fecha_llegada_estimada && (
+                <>llegada prevista {new Date(datos.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { dateStyle: 'medium' })}</>
               )}
             </p>
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-xl leading-none">×</button>
+          <div className="flex items-center gap-3 shrink-0">
+            {esAdmin && !editando && (
+              <button
+                onClick={() => setEditando({ codigo: datos.codigo, proveedor: datos.proveedor ?? '', fecha: datos.fecha_llegada_estimada ?? '' })}
+                className="text-xs font-medium text-signal-ink hover:underline"
+              >
+                Editar
+              </button>
+            )}
+            <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -my-2 -mr-2 flex items-center justify-center shrink-0">×</button>
+          </div>
         </div>
 
         <div className="p-5 space-y-4">
           {error && <p className="text-sm text-danger">{error}</p>}
+
+          {editando && (
+            <div className="border border-line rounded-md p-3 space-y-3 bg-stone-100/40">
+              <p className="text-xs font-medium text-ink-muted uppercase tracking-wide">Editar importación</p>
+              <div>
+                <label htmlFor="edit-codigo" className="block text-xs text-ink-muted mb-1">Código</label>
+                <input
+                  id="edit-codigo"
+                  value={editando.codigo}
+                  onChange={(e) => setEditando({ ...editando, codigo: e.target.value })}
+                  className="w-full campo px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-proveedor" className="block text-xs text-ink-muted mb-1">Proveedor</label>
+                <input
+                  id="edit-proveedor"
+                  value={editando.proveedor}
+                  onChange={(e) => setEditando({ ...editando, proveedor: e.target.value })}
+                  className="w-full campo px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-fecha" className="block text-xs text-ink-muted mb-1">Fecha estimada de llegada</label>
+                <input
+                  id="edit-fecha"
+                  type="date"
+                  value={editando.fecha}
+                  onChange={(e) => setEditando({ ...editando, fecha: e.target.value })}
+                  className="w-full campo px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <button onClick={() => { setEditando(null); setError('') }} className="text-xs text-ink-muted hover:underline">
+                  Cancelar
+                </button>
+                <button
+                  onClick={guardarEdicion}
+                  disabled={guardando}
+                  className="text-xs font-medium bg-ink text-white rounded px-3 py-1.5 hover:bg-ink/90 disabled:opacity-50"
+                >
+                  {guardando ? 'Guardando...' : 'Guardar cambios'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {!cargando && vigentes.length > 0 && (
             <div className="flex items-center justify-between gap-3">
@@ -104,7 +201,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
               <BotonDescarga
                 opciones={opcionesDescarga([{
                   etiqueta: estado === 'confirmado' ? 'Constancia de recepción' : 'Hoja de recepción',
-                  modelo: () => modeloImportacion({ importacion, lineas, estado }),
+                  modelo: () => modeloImportacion({ importacion: datos, lineas, estado }),
                 }], perfil?.nombre)}
               />
             </div>
@@ -114,7 +211,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
             <button
               onClick={confirmarTodo}
               disabled={confirmando}
-              className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+              className="w-full boton-principal py-2.5"
             >
               {confirmando ? 'Confirmando...' : `Confirmar toda la importación (${pendientes} pendiente${pendientes === 1 ? '' : 's'})`}
             </button>
@@ -137,11 +234,11 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                     <div key={l.id} className={`px-3 py-2.5 ${l.anulado_at ? 'opacity-60' : ''}`}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className={`text-sm text-ink truncate ${l.anulado_at ? 'line-through' : ''}`} title={l.productos?.nombre}>{l.productos?.nombre ?? 'Producto eliminado'}</p>
+                          <p className={`text-sm text-ink break-words ${l.anulado_at ? 'line-through' : ''}`} title={l.productos?.nombre}>{l.productos?.nombre ?? 'Producto eliminado'}</p>
                           <p className="text-xs text-ink-muted">
                             {l.almacenes?.nombre} · <span className="font-mono">{l.cantidad} {l.productos?.unidad}</span>
                             {l.cantidad_esperada != null && (
-                              <span className="text-signal"> de {l.cantidad_esperada} pedidas</span>
+                              <span className="text-signal-ink"> de {l.cantidad_esperada} pedidas</span>
                             )}
                           </p>
                           {l.estado === 'confirmado' && l.recibido_at && (
@@ -152,20 +249,20 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                           )}
                         </div>
                         {l.anulado_at ? (
-                          <span className="text-[10px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded shrink-0">
+                          <span className="text-[11px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded shrink-0">
                             anulado
                           </span>
                         ) : l.estado === 'en_transito' ? (
                           !editando && (
                             <button
                               onClick={() => setRecibiendo({ id: l.id, cantidad: l.cantidad })}
-                              className="text-xs font-medium text-signal hover:underline shrink-0"
+                              className="text-xs font-medium text-signal-ink hover:underline shrink-0"
                             >
                               Confirmar
                             </button>
                           )
                         ) : (
-                          <span className="text-[10px] font-mono uppercase tracking-wide bg-success/10 text-success px-1.5 py-0.5 rounded shrink-0">
+                          <span className="text-[11px] font-mono uppercase tracking-wide bg-success/10 text-success px-1.5 py-0.5 rounded shrink-0">
                             llegó
                           </span>
                         )}
@@ -179,7 +276,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                             type="number" min="1" step="1"
                             value={recibiendo.cantidad}
                             onChange={(e) => setRecibiendo({ ...recibiendo, cantidad: e.target.value })}
-                            className="w-20 rounded-md border border-line px-2 py-1 text-sm font-mono text-center focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                            className="w-20 campo px-2 py-1 text-sm font-mono text-center"
                           />
                           <span className="text-xs text-ink-muted">de {l.cantidad}</span>
                           <button

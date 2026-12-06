@@ -1,3 +1,5 @@
+import { useVentana } from '../lib/useVentana'
+import { soles } from '../lib/formato'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { modeloProducto, opcionesDescarga } from '../lib/reportes'
@@ -5,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import BotonDescarga from './BotonDescarga'
 
 export default function ProductoDetalle({ producto, categorias, onClose }) {
+  const ventanaRef = useVentana(onClose)
   const { perfil } = useAuth()
   const [stockPorAlmacen, setStockPorAlmacen] = useState([])
   const [disponibilidadKit, setDisponibilidadKit] = useState([])
@@ -58,13 +61,13 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="producto-detalle-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" ref={ventanaRef} aria-labelledby="producto-detalle-titulo" className="bg-white w-full md:max-w-lg md:rounded-lg rounded-t-2xl max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 border-b border-line flex items-start justify-between sticky top-0 bg-white">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <h3 id="producto-detalle-titulo" className="font-semibold text-ink">{producto.nombre}</h3>
               {esKit && (
-                <span className="text-[10px] font-mono uppercase tracking-wide bg-stone-100 text-ink-muted px-1.5 py-0.5 rounded">kit</span>
+                <span className="text-[11px] font-mono uppercase tracking-wide bg-stone-100 text-ink-muted px-1.5 py-0.5 rounded">kit</span>
               )}
             </div>
             <p className="text-xs text-ink-muted">
@@ -73,7 +76,7 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
               {categoria?.nombre}
             </p>
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-xl leading-none">×</button>
+          <button onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink text-2xl leading-none w-10 h-10 -my-2 -mr-2 flex items-center justify-center shrink-0">×</button>
         </div>
 
         <div className="p-5 space-y-6">
@@ -95,12 +98,12 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
           {/* Precios */}
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-stone rounded-md px-3 py-2">
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Precio compra</p>
-              <p className="font-mono text-sm text-ink">S/ {Number(producto.precio_compra).toFixed(2)}</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Precio compra</p>
+              <p className="font-mono text-sm text-ink">{soles(producto.precio_compra)}</p>
             </div>
             <div className="bg-stone rounded-md px-3 py-2">
-              <p className="text-[10px] text-ink-muted uppercase tracking-wide">Precio venta</p>
-              <p className="font-mono text-sm text-ink">S/ {Number(producto.precio_venta).toFixed(2)}</p>
+              <p className="text-[11px] text-ink-muted uppercase tracking-wide">Precio venta</p>
+              <p className="font-mono text-sm text-ink">{soles(producto.precio_venta)}</p>
             </div>
           </div>
 
@@ -110,7 +113,7 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
             <>
               {enTransito.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-medium text-signal uppercase tracking-wide mb-2">En camino</h4>
+                  <h4 className="text-xs font-medium text-signal-ink uppercase tracking-wide mb-2">En camino</h4>
                   <div className="border border-signal/30 bg-signal/5 rounded-md divide-y divide-signal/20">
                     {enTransito.map((m) => (
                       <div key={m.id} className="flex items-center justify-between px-3 py-2">
@@ -124,7 +127,7 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
                             )}
                           </p>
                         </div>
-                        <span className="font-mono text-sm font-medium text-signal">+{m.cantidad}</span>
+                        <span className="font-mono text-sm font-medium text-signal-ink">+{m.cantidad}</span>
                       </div>
                     ))}
                   </div>
@@ -146,7 +149,7 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
                       <div key={d.almacen_id} className="flex items-center justify-between px-3 py-2">
                         <span className="text-sm text-ink">
                           {d.almacen_nombre}
-                          {d.inactivo && <span className="ml-1.5 text-[10px] font-mono uppercase text-ink-muted">inactivo</span>}
+                          {d.inactivo && <span className="ml-1.5 text-[11px] font-mono uppercase text-ink-muted">inactivo</span>}
                         </span>
                         <span className={`font-mono text-sm font-medium ${d.disponible <= 0 ? 'text-danger' : 'text-ink'}`}>
                           {d.disponible} {producto.unidad}
@@ -181,9 +184,9 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
                     <div key={i} className="flex items-center justify-between px-3 py-2">
                       <span className="text-sm text-ink">
                         {s.almacenes?.nombre}
-                        {s.almacenes?.activo === false && <span className="ml-1.5 text-[10px] font-mono uppercase text-ink-muted">inactivo</span>}
+                        {s.almacenes?.activo === false && <span className="ml-1.5 text-[11px] font-mono uppercase text-ink-muted">inactivo</span>}
                       </span>
-                      <span className={`font-mono text-sm font-medium ${s.cantidad <= 0 ? 'text-danger' : s.cantidad <= producto.stock_minimo ? 'text-signal' : 'text-ink'}`}>
+                      <span className={`font-mono text-sm font-medium ${s.cantidad <= 0 ? 'text-danger' : s.cantidad <= producto.stock_minimo ? 'text-signal-ink' : 'text-ink'}`}>
                         {s.cantidad} {producto.unidad}
                       </span>
                     </div>
@@ -214,9 +217,9 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
                           ? `${m.origen?.nombre ?? '?'} → ${m.destino?.nombre ?? '?'}`
                           : `${m.tipo === 'entrada' ? 'Entrada' : 'Salida'} · ${m.almacenes?.nombre ?? '?'}`}
                         {m.anulado_at ? (
-                          <span className="ml-1.5 text-[10px] font-mono uppercase text-danger">anulado</span>
+                          <span className="ml-1.5 text-[11px] font-mono uppercase text-danger">anulado</span>
                         ) : m.estado === 'en_transito' && (
-                          <span className="ml-1.5 text-[10px] font-mono uppercase text-signal">en tránsito</span>
+                          <span className="ml-1.5 text-[11px] font-mono uppercase text-signal-ink">en tránsito</span>
                         )}
                       </span>
                       <span className={`font-mono text-sm font-medium ${m.tipo === 'entrada' ? 'text-success' : m.tipo === 'salida' ? 'text-danger' : 'text-ink'}`}>

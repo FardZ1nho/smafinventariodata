@@ -60,7 +60,7 @@ export default function BotonDescarga({ generar, opciones, texto = 'Descargar', 
           {opciones.map((o, i) => (
             <div key={`${o.grupo ?? ''}-${o.etiqueta}`}>
               {o.grupo && o.grupo !== opciones[i - 1]?.grupo && (
-                <p className={`px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wide text-ink-muted ${i > 0 ? 'border-t border-line mt-1' : ''}`}>
+                <p className={`px-3 pt-2 pb-1 text-[11px] font-mono uppercase tracking-wide text-ink-muted ${i > 0 ? 'border-t border-line mt-1' : ''}`}>
                   {o.grupo}
                 </p>
               )}

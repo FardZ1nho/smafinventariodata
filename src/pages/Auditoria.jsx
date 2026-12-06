@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import Paginador from '../components/Paginador'
+import Cargando from '../components/Cargando'
 
 const POR_PAGINA = 20
 
@@ -16,14 +17,14 @@ const NOMBRES_TABLA_TODAS = { ...NOMBRES_TABLA, movimientos: 'Movimiento' }
 
 const ETIQUETA_ACCION = {
   insert: { texto: 'Creó', color: 'text-success bg-success/10' },
-  update: { texto: 'Editó', color: 'text-signal bg-signal/10' },
+  update: { texto: 'Editó', color: 'text-signal-ink bg-signal/10' },
   delete: { texto: 'Eliminó', color: 'text-danger bg-danger/10' },
 }
 
 const ETIQUETA_TIPO_MOVIMIENTO = {
   entrada: { texto: 'Entrada', color: 'text-success bg-success/10' },
   salida: { texto: 'Salida', color: 'text-danger bg-danger/10' },
-  transferencia: { texto: 'Transferencia', color: 'text-signal bg-signal/10' },
+  transferencia: { texto: 'Transferencia', color: 'text-signal-ink bg-signal/10' },
 }
 
 // Traducción de cada campo técnico a español.
@@ -207,7 +208,7 @@ export default function Auditoria() {
       <p className="text-sm text-ink-muted mb-6">Quién hizo qué y cuándo. Solo visible para administradores.</p>
 
       <div className="flex flex-wrap gap-2 mb-5">
-        <div className="flex rounded-md bg-stone-100 p-1">
+        <div className="flex flex-wrap sm:flex-nowrap rounded-md bg-stone-100 p-1">
           {['todas', 'movimientos', 'insert', 'update', 'delete'].map((v) => (
             <button
               key={v}
@@ -223,7 +224,7 @@ export default function Auditoria() {
           <select
             value={filtroTabla}
             onChange={(e) => actualizarFiltro(setFiltroTabla, e.target.value)}
-            className="rounded-md border border-line px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+            className="campo px-3 py-1.5 text-xs"
           >
             <option value="todas">Todas las secciones</option>
             {Object.entries(NOMBRES_TABLA).map(([valor, etiqueta]) => (
@@ -236,7 +237,7 @@ export default function Auditoria() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
-        <p className="text-sm text-ink-muted">Cargando...</p>
+        <Cargando />
       ) : registros.length === 0 ? (
         <p className="text-sm text-ink-muted">No hay registros con esos filtros.</p>
       ) : (
@@ -255,7 +256,7 @@ export default function Auditoria() {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${accion.color}`}>
+                        <span className={`text-[11px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${accion.color}`}>
                           {accion.texto}
                         </span>
                         <span className="text-sm font-medium text-ink">{NOMBRES_TABLA_TODAS[r.tabla] ?? r.tabla}</span>

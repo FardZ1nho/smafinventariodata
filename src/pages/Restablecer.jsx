@@ -52,7 +52,7 @@ export default function Restablecer() {
               <p role="status" className="text-sm text-success">Listo, tu contraseña fue actualizada.</p>
               <button
                 onClick={() => navigate('/', { replace: true })}
-                className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition"
+                className="w-full boton-principal py-2.5"
               >
                 Entrar al sistema
               </button>
@@ -60,7 +60,7 @@ export default function Restablecer() {
           ) : !session ? (
             <div className="space-y-4">
               <p className="text-sm text-ink">El enlace no es válido o ya venció. Los enlaces sirven una sola vez y por poco tiempo.</p>
-              <Link to="/login" className="text-sm font-medium text-signal hover:underline">Pedir un enlace nuevo</Link>
+              <Link to="/login" className="text-sm font-medium text-signal-ink hover:underline">Pedir un enlace nuevo</Link>
             </div>
           ) : (
             <form onSubmit={guardar} className="space-y-4">
@@ -73,7 +73,7 @@ export default function Restablecer() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Mínimo 8 caracteres.</p>
               </div>
@@ -86,14 +86,14 @@ export default function Restablecer() {
                   autoComplete="new-password"
                   value={repetir}
                   onChange={(e) => setRepetir(e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+                  className="w-full campo px-3 py-2 text-sm"
                 />
               </div>
               {error && <p className="text-sm text-danger">{error}</p>}
               <button
                 type="submit"
                 disabled={guardando}
-                className="w-full bg-ink text-white rounded-md py-2.5 text-sm font-medium hover:bg-ink/90 transition disabled:opacity-50"
+                className="w-full boton-principal py-2.5"
               >
                 {guardando ? 'Guardando...' : 'Guardar contraseña'}
               </button>

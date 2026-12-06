@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import ProductoForm from '../components/ProductoForm'
 import ProductoDetalle from '../components/ProductoDetalle'
 import Paginador from '../components/Paginador'
+import Cargando from '../components/Cargando'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloInventario, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
@@ -141,7 +142,7 @@ export default function Productos() {
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-6 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-6 gap-3">
         <div>
           <h2 className="text-2xl font-semibold text-ink mb-1">Productos</h2>
           <p className="text-sm text-ink-muted">
@@ -150,7 +151,8 @@ export default function Productos() {
               : `${filtrados.length} encontrados de ${productos.length} productos activos`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        {/* En celular los botones van debajo del título; Descargar queda a la derecha para que su menú no se salga */}
+        <div className="flex flex-row-reverse sm:flex-row items-center gap-2">
           <BotonDescarga
             opciones={opcionesDescarga([
               { etiqueta: 'Todos los almacenes', modelo: () => modeloDescarga(null) },
@@ -159,7 +161,7 @@ export default function Productos() {
           />
           <button
             onClick={abrirNuevo}
-            className="bg-ink text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-ink/90 transition whitespace-nowrap"
+            className="flex-1 sm:flex-none bg-ink text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-ink/90 transition whitespace-nowrap"
           >
             + Nuevo producto
           </button>
@@ -171,7 +173,7 @@ export default function Productos() {
           value={busqueda}
           onChange={(e) => actualizarBusqueda(e.target.value)}
           placeholder="Buscar por nombre o SKU..."
-          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="flex-1 campo px-3 py-2 text-sm"
         />
         <div className="flex rounded-md bg-stone-100 p-1 w-fit">
           {['todos', 'simple', 'kit'].map((t) => (
@@ -190,7 +192,7 @@ export default function Productos() {
         <select
           value={filtroCategoria}
           onChange={(e) => actualizarFiltroCategoria(e.target.value)}
-          className="rounded-md border border-line px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
+          className="campo px-3 py-1.5 text-xs"
         >
           <option value="todas">Todas las categorías</option>
           {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -199,7 +201,7 @@ export default function Productos() {
         <button
           onClick={alternarStockBajo}
           className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${
-            soloStockBajo ? 'bg-signal/10 border-signal/30 text-signal' : 'border-line text-ink-muted hover:bg-stone-100'
+            soloStockBajo ? 'bg-signal/10 border-signal/30 text-signal-ink' : 'border-line text-ink-muted hover:bg-stone-100'
           }`}
         >
           Solo stock bajo
@@ -226,7 +228,7 @@ export default function Productos() {
         {(filtroCategoria !== 'todas' || soloStockBajo || soloSinStock || soloConStock) && (
           <button
             onClick={() => { setFiltroCategoria('todas'); setSoloStockBajo(false); setSoloSinStock(false); setSoloConStock(false); setPagina(1) }}
-            className="text-xs font-medium text-signal hover:underline"
+            className="text-xs font-medium text-signal-ink hover:underline"
           >
             Limpiar filtros
           </button>
@@ -236,7 +238,7 @@ export default function Productos() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
-        <p className="text-sm text-ink-muted">Cargando...</p>
+        <Cargando filas={6} />
       ) : filtrados.length === 0 ? (
         <p className="text-sm text-ink-muted">No se encontraron productos.</p>
       ) : (
@@ -250,32 +252,35 @@ export default function Productos() {
               const cat = categorias.find((c) => c.id === p.categoria_id)
 
               return (
+                <div key={p.id} className="flex items-center hover:bg-stone-100/60 transition">
                 <button
-                  key={p.id}
+                  type="button"
                   onClick={() => setProductoDetalle(p)}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-stone-100/60 transition"
+                  className="flex-1 min-w-0 flex items-center gap-3 pl-3 sm:pl-4 pr-1 sm:pr-2 py-3.5 text-left"
                 >
                   {p.foto_url ? (
                     <img src={p.foto_url} alt="" className="w-10 h-10 rounded-md object-cover border border-line shrink-0" />
                   ) : (
-                    <div className="w-10 h-10 rounded-md bg-stone-100 shrink-0" />
+                    <div className="w-10 h-10 rounded-md bg-stone-100 shrink-0 flex items-center justify-center text-ink-muted/60" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="w-5 h-5"><path d="M21 8 12 3 3 8l9 5 9-5Z M3 8v8l9 5 9-5V8 M12 13v8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </div>
                   )}
                   <div className="min-w-0 flex-1 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-ink truncate">{p.nombre}</span>
+                      <span className="text-sm font-medium text-ink break-words min-w-0">{p.nombre}</span>
                       {esKit && (
-                        <span className="text-[10px] font-mono uppercase tracking-wide bg-stone-100 text-ink-muted px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-mono uppercase tracking-wide bg-stone-100 text-ink-muted px-1.5 py-0.5 rounded">
                           kit
                         </span>
                       )}
                       {sinStock && (
-                        <span className="text-[10px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-mono uppercase tracking-wide bg-danger/10 text-danger px-1.5 py-0.5 rounded">
                           sin stock
                         </span>
                       )}
                       {stockBajo && (
-                        <span className="text-[10px] font-mono uppercase tracking-wide bg-signal/10 text-signal px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-mono uppercase tracking-wide bg-signal/10 text-signal-ink px-1.5 py-0.5 rounded">
                           stock bajo
                         </span>
                       )}
@@ -287,24 +292,28 @@ export default function Productos() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-4 shrink-0">
+                  <div className="shrink-0">
                     <div className="text-right">
-                      <p className={`font-mono text-sm font-medium ${sinStock ? 'text-danger' : stockBajo ? 'text-signal' : 'text-ink'}`}>
+                      <p className={`font-mono text-sm font-medium ${sinStock ? 'text-danger' : stockBajo ? 'text-signal-ink' : 'text-ink'}`}>
                         {stock} <span className="text-ink-muted font-sans">{p.unidad}</span>
                       </p>
-                      <p className="text-[10px] text-ink-muted">{esKit ? 'disponibles' : 'en todos los almacenes'}</p>
-                    </div>
-                    <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button onClick={() => abrirEditar(p)} className="text-xs font-medium text-ink-muted hover:text-ink px-2 py-1">
-                        Editar
-                      </button>
-                      <button onClick={() => desactivar(p.id)} className="text-xs font-medium text-danger hover:underline px-2 py-1">
-                        Quitar
-                      </button>
+                      <p className="text-[11px] text-ink-muted">{esKit ? 'disponibles' : <><span className="sm:hidden">en total</span><span className="hidden sm:inline">en todos los almacenes</span></>}</p>
                     </div>
                   </div>
                   </div>
                 </button>
+                {/* Acciones fuera de la fila: así no hay botones dentro de otro botón */}
+                <div className="flex flex-col sm:flex-row shrink-0 sm:pr-2 border-l border-line/70 sm:ml-1">
+                  <button type="button" onClick={() => abrirEditar(p)} aria-label={`Editar ${p.nombre}`} className="text-xs font-medium text-ink-muted hover:text-ink w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-3 flex items-center justify-center">
+                    <IconoLapiz className="w-4 h-4 sm:hidden" />
+                    <span className="hidden sm:inline">Editar</span>
+                  </button>
+                  <button type="button" onClick={() => desactivar(p.id)} aria-label={`Quitar ${p.nombre}`} className="text-xs font-medium text-danger hover:underline w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-3 flex items-center justify-center">
+                    <IconoBasura className="w-4 h-4 sm:hidden" />
+                    <span className="hidden sm:inline">Quitar</span>
+                  </button>
+                </div>
+                </div>
               )
             })}
           </div>
@@ -331,5 +340,20 @@ export default function Productos() {
         />
       )}
     </div>
+  )
+}
+function IconoLapiz(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z M14 6l4 4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function IconoBasura(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
+      <path d="M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
