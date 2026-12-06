@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import Paginador from '../components/Paginador'
 import ImportacionDetalle from '../components/ImportacionDetalle'
+import ImportacionForm from '../components/ImportacionForm'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloListadoImportaciones, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
@@ -25,6 +26,8 @@ export default function Importaciones() {
   const [filtroEstado, setFiltroEstado] = useState('todas')
   const [pagina, setPagina] = useState(1)
   const [detalle, setDetalle] = useState(null)
+  const [creando, setCreando] = useState(false)
+  const [ok, setOk] = useState('')
 
   async function cargar() {
     setCargando(true)
@@ -57,24 +60,32 @@ export default function Importaciones() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-6">
         <div>
           <h2 className="text-2xl font-semibold text-ink mb-1">Importaciones</h2>
           <p className="text-sm text-ink-muted">Lotes de productos agrupados por código de importación.</p>
         </div>
-        <BotonDescarga
-          opciones={opcionesDescarga([{
-            etiqueta: 'Listado de importaciones',
-            modelo: async () => modeloListadoImportaciones({
-              importaciones: filtradas,
-              filtros: [
-                filtroEstado === 'todas' ? 'Todos los estados' : `Estado: ${ETIQUETA_ESTADO[filtroEstado].texto}`,
-                busqueda && `Búsqueda: "${busqueda}"`,
-                `${filtradas.length} de ${importaciones.length} importaciones`,
-              ].filter(Boolean).join(' · '),
-            }),
-          }], perfil?.nombre)}
-        />
+        <div className="flex flex-row-reverse sm:flex-row items-center gap-2">
+          <BotonDescarga
+            opciones={opcionesDescarga([{
+              etiqueta: 'Listado de importaciones',
+              modelo: async () => modeloListadoImportaciones({
+                importaciones: filtradas,
+                filtros: [
+                  filtroEstado === 'todas' ? 'Todos los estados' : `Estado: ${ETIQUETA_ESTADO[filtroEstado].texto}`,
+                  busqueda && `Búsqueda: "${busqueda}"`,
+                  `${filtradas.length} de ${importaciones.length} importaciones`,
+                ].filter(Boolean).join(' · '),
+              }),
+            }], perfil?.nombre)}
+          />
+          <button
+            onClick={() => { setOk(''); setCreando(true) }}
+            className="flex-1 sm:flex-none boton-principal px-4 py-2.5 whitespace-nowrap"
+          >
+            + Nueva importación
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-5">
@@ -97,6 +108,7 @@ export default function Importaciones() {
         </div>
       </div>
 
+      {ok && <p role="status" className="text-sm text-success mb-4">{ok}</p>}
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       {cargando ? (
@@ -147,6 +159,13 @@ export default function Importaciones() {
           </div>
           <Paginador pagina={pagina} totalPaginas={totalPaginas} onCambiar={setPagina} />
         </>
+      )}
+
+      {creando && (
+        <ImportacionForm
+          onClose={() => { setCreando(false); cargar() }}
+          onSaved={(mensaje) => { setCreando(false); setOk(mensaje); cargar() }}
+        />
       )}
 
       {detalle && (
