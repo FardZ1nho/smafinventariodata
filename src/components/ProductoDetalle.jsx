@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { modeloProducto, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
 import BotonDescarga from './BotonDescarga'
+import KardexProducto from './KardexProducto'
 
 export default function ProductoDetalle({ producto, categorias, onClose }) {
   const ventanaRef = useVentana(onClose)
@@ -14,6 +15,7 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
   const [componentes, setComponentes] = useState([])
   const [movimientos, setMovimientos] = useState([])
   const [cargando, setCargando] = useState(true)
+  const [verKardex, setVerKardex] = useState(false)
 
   const esKit = producto.tipo === 'kit'
   const categoria = categorias.find((c) => c.id === producto.categoria_id)
@@ -204,7 +206,14 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
 
           {/* Historial de movimientos */}
           <div>
-            <h4 className="text-xs font-medium text-ink-muted uppercase tracking-wide mb-2">Últimos movimientos</h4>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h4 className="text-xs font-medium text-ink-muted uppercase tracking-wide">Últimos movimientos</h4>
+              {!esKit && (
+                <button onClick={() => setVerKardex(true)} className="text-xs font-medium text-signal-ink hover:underline py-1 shrink-0">
+                  Ver kardex →
+                </button>
+              )}
+            </div>
             {movimientos.length === 0 ? (
               <p className="text-sm text-ink-muted">Sin movimientos registrados.</p>
             ) : (
@@ -237,6 +246,8 @@ export default function ProductoDetalle({ producto, categorias, onClose }) {
           </div>
         </div>
       </div>
+
+      {verKardex && <KardexProducto producto={producto} onClose={() => setVerKardex(false)} />}
     </div>
   )
 }

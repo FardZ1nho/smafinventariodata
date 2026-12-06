@@ -13,6 +13,8 @@ import Categorias from './pages/Categorias'
 import Almacenes from './pages/Almacenes'
 import Auditoria from './pages/Auditoria'
 import Importaciones from './pages/Importaciones'
+import Conteo from './pages/Conteo'
+import Reposicion from './pages/Reposicion'
 
 export default function App() {
   return (
@@ -33,6 +35,8 @@ export default function App() {
             <Route path="productos" element={<Productos />} />
             <Route path="movimientos" element={<Movimientos />} />
             <Route path="importaciones" element={<Importaciones />} />
+            <Route path="reposicion" element={<Reposicion />} />
+            <Route path="conteo" element={<Conteo />} />
             <Route path="almacenes" element={<Almacenes />} />
             <Route path="categorias" element={<Categorias />} />
             <Route path="calidad" element={<Calidad />} />

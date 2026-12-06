@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import Paginador from '../components/Paginador'
 import Cargando from '../components/Cargando'
-import { soles } from '../lib/formato'
+import { soles, tiempoDeLlegada } from '../lib/formato'
 
 const POR_PAGINA_ALERTAS = 10
 
@@ -107,6 +107,7 @@ export default function Resumen() {
         <Tarjeta label="Stock bajo" valor={stats.stockBajo} resaltar={stats.stockBajo > 0} to="/productos?filtro=stock_bajo" />
         <Tarjeta
           label="Valor a costo"
+          className="col-span-2 md:col-span-1"
           valor={soles(stats.valorCosto)}
           nota={
             <>
@@ -127,9 +128,7 @@ export default function Resumen() {
           </div>
           <div className="bg-white border border-line rounded-lg divide-y divide-line">
             {transito.map((i) => {
-              const dias = i.fecha_llegada_estimada
-                ? Math.ceil((new Date(i.fecha_llegada_estimada) - new Date(new Date().toDateString())) / 86400000)
-                : null
+              const llegada = tiempoDeLlegada(i.fecha_llegada_estimada)
               return (
                 <Link key={i.id} to="/importaciones" className="flex items-center justify-between px-4 py-3 hover:bg-stone-100/60 transition">
                   <div>
@@ -147,9 +146,9 @@ export default function Resumen() {
                       )}
                     </p>
                   </div>
-                  {dias !== null && (
-                    <span className={`text-[11px] font-mono ${dias <= 3 ? 'text-danger' : 'text-ink-muted'}`}>
-                      {dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}
+                  {llegada && (
+                    <span className={`text-[11px] font-mono shrink-0 ${llegada.urgente ? 'text-danger' : 'text-ink-muted'}`}>
+                      {llegada.texto}
                     </span>
                   )}
                 </Link>
@@ -161,7 +160,7 @@ export default function Resumen() {
 
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wide">Alertas de stock</h3>
-        <Link to="/productos" className="text-xs font-medium text-signal-ink hover:underline">Ver productos →</Link>
+        <Link to="/reposicion" className="text-xs font-medium text-signal-ink hover:underline">Ver qué pedir →</Link>
       </div>
 
       {alertas.length === 0 ? (
@@ -194,10 +193,10 @@ export default function Resumen() {
   )
 }
 
-function Tarjeta({ label, valor, resaltar, critico, nota, to }) {
+function Tarjeta({ label, valor, resaltar, critico, nota, to, className = '' }) {
   const Contenedor = to ? Link : 'div'
   return (
-    <Contenedor {...(to ? { to } : {})} className={`block bg-white border border-line rounded-lg p-4 ${to ? 'hover:border-ink-muted/40 hover:shadow-sm transition' : ''}`}>
+    <Contenedor {...(to ? { to } : {})} className={`block bg-white border border-line rounded-lg p-4 ${to ? 'hover:border-ink-muted/40 hover:shadow-sm transition' : ''} ${className}`}>
       <p className="text-xs text-ink-muted uppercase tracking-wide mb-1">{label}</p>
       <p className={`text-2xl font-semibold font-mono ${resaltar ? (critico ? 'text-danger' : 'text-signal-ink') : 'text-ink'}`}>
         {valor}

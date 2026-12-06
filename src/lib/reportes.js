@@ -446,3 +446,77 @@ export function modeloCalidad({ problemas, categorias }) {
     })),
   }
 }
+
+// ---------- Kardex ----------
+
+// kardex: resultado de calcularKardex (filas de la más reciente a la más antigua)
+export function modeloKardex({ producto, kardex, nombres, nombreAlmacen }) {
+  return {
+    titulo: 'Kardex',
+    subtitulo: `${producto.nombre}${producto.sku ? ` · SKU ${producto.sku}` : ''} · ${nombreAlmacen}`,
+    archivo: `Kardex ${producto.sku || producto.nombre}`,
+    horizontal: true,
+    datos: [
+      ['Saldo inicial', kardex.saldoInicial],
+      ['Movimientos', kardex.filas.length],
+      ['Stock actual', kardex.stockActual],
+    ],
+    secciones: [
+      {
+        tipo: 'tabla',
+        hoja: 'Kardex',
+        columnas: [
+          { titulo: 'Fecha', tipo: 'fechaHora', ancho: 30 },
+          { titulo: 'Tipo', ancho: 34 },
+          { titulo: 'Almacén', ancho: 50 },
+          { titulo: 'Motivo / referencia' },
+          { titulo: 'Usuario', ancho: 30 },
+          { titulo: 'Cambio', tipo: 'numero', ancho: 18 },
+          { titulo: 'Saldo', tipo: 'numero', ancho: 18 },
+        ],
+        filas: [...kardex.filas].reverse().map(({ movimiento: m, fecha, cambio, saldo, porKit }) => [
+          fecha,
+          `${TIPO_MOVIMIENTO[m.tipo] ?? m.tipo}${m.anulado_at ? ' (ANULADO)' : ''}`,
+          m.tipo === 'transferencia' ? `${m.origen?.nombre ?? '?'} a ${m.destino?.nombre ?? '?'}` : (m.almacenes?.nombre ?? ''),
+          [
+            porKit && `En el kit ${m.productos?.nombre ?? ''}`,
+            m.motivo,
+            m.numero_comprobante && `Comp. ${m.numero_comprobante}`,
+            m.importaciones?.codigo && `Imp. ${m.importaciones.codigo}`,
+          ].filter(Boolean).join(' · '),
+          nombres[m.recibido_por ?? m.usuario_id] ?? '',
+          cambio,
+          saldo,
+        ]),
+        vacio: 'Sin movimientos registrados.',
+      },
+      { tipo: 'nota', texto: 'El saldo inicial es el stock que no se explica con los movimientos registrados. Los movimientos anulados se muestran sin efecto.' },
+    ],
+  }
+}
+
+// ---------- Reposición ----------
+
+export function modeloReposicion({ productos }) {
+  return {
+    titulo: 'Lista de reposición',
+    subtitulo: 'Productos en su stock mínimo o por debajo, contando lo que ya viene en camino.',
+    archivo: 'Reposición',
+    datos: [['Productos por pedir', productos.length]],
+    secciones: [{
+      tipo: 'tabla',
+      hoja: 'Reposición',
+      columnas: [
+        { titulo: 'SKU', ancho: 24 },
+        { titulo: 'Producto' },
+        { titulo: 'Stock', tipo: 'numero', ancho: 16 },
+        { titulo: 'En camino', tipo: 'numero', ancho: 20 },
+        { titulo: 'Mínimo', tipo: 'numero', ancho: 17 },
+        { titulo: 'Pedir al menos', tipo: 'numero', ancho: 26 },
+        { titulo: 'Unid.', ancho: 16 },
+      ],
+      filas: productos.map((p) => [p.sku || '', p.nombre, p.hay, p.enCamino, p.minimo, p.pedir, p.unidad ?? '']),
+      vacio: 'No hay productos por pedir.',
+    }],
+  }
+}

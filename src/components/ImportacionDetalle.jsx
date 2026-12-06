@@ -5,6 +5,8 @@ import { nombresUsuarios } from '../lib/usuarios'
 import { modeloImportacion, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
 import BotonDescarga from './BotonDescarga'
+import ImportacionForm from './ImportacionForm'
+import { recibirParcial } from '../lib/recepcion'
 
 const ETIQUETA_ESTADO = {
   en_transito: { texto: 'En tránsito', color: 'text-signal-ink bg-signal/10' },
@@ -28,6 +30,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
   const [nombres, setNombres] = useState({})
   // Línea en edición para indicar la cantidad que llegó: { id, cantidad }
   const [recibiendo, setRecibiendo] = useState(null)
+  const [agregando, setAgregando] = useState(false)
 
   async function cargar() {
     setCargando(true)
@@ -42,6 +45,19 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
   }
 
   useEffect(() => { cargar() }, [importacion.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lo que no llegó queda en tránsito, en vez de cerrarse como faltante
+  async function recibirYDejarPendiente(id, cantidad) {
+    setConfirmando(true)
+    const fallo = await recibirParcial(id, cantidad)
+    setError(fallo ?? '')
+    if (!fallo) {
+      setRecibiendo(null)
+      await cargar()
+      onCambio()
+    }
+    setConfirmando(false)
+  }
 
   async function confirmarLinea(id, cantidad) {
     // Solo si sigue en tránsito: evita cambiar la cantidad de algo ya recibido
@@ -218,9 +234,14 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
           )}
 
           <div>
-            <h4 className="text-xs font-medium text-ink-muted uppercase tracking-wide mb-2">
-              Productos del lote ({lineas.length})
-            </h4>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h4 className="text-xs font-medium text-ink-muted uppercase tracking-wide">
+                Productos del lote ({lineas.length})
+              </h4>
+              <button onClick={() => setAgregando(true)} className="text-xs font-medium text-signal-ink hover:underline py-1 shrink-0">
+                + Agregar productos
+              </button>
+            </div>
             {cargando ? (
               <p className="text-sm text-ink-muted">Cargando...</p>
             ) : lineas.length === 0 ? (
@@ -230,6 +251,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                 {lineas.map((l) => {
                   const editando = recibiendo?.id === l.id
                   const cantidadValida = editando && Number.isInteger(Number(recibiendo.cantidad)) && Number(recibiendo.cantidad) >= 1
+                  const faltan = cantidadValida ? l.cantidad - Number(recibiendo.cantidad) : 0
                   return (
                     <div key={l.id} className={`px-3 py-2.5 ${l.anulado_at ? 'opacity-60' : ''}`}>
                       <div className="flex items-center justify-between gap-3">
@@ -279,16 +301,39 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                             className="w-20 campo px-2 py-1 text-sm font-mono text-center"
                           />
                           <span className="text-xs text-ink-muted">de {l.cantidad}</span>
-                          <button
-                            onClick={() => confirmarLinea(l.id, Number(recibiendo.cantidad))}
-                            disabled={!cantidadValida}
-                            className="ml-auto text-xs font-medium bg-ink text-white rounded px-2.5 py-1 hover:bg-ink/90 disabled:opacity-50"
-                          >
-                            Recibir
-                          </button>
-                          <button onClick={() => setRecibiendo(null)} className="text-xs text-ink-muted hover:underline">
+                          {faltan <= 0 && (
+                            <button
+                              onClick={() => confirmarLinea(l.id, Number(recibiendo.cantidad))}
+                              disabled={!cantidadValida}
+                              className="ml-auto text-xs font-medium bg-ink text-white rounded px-2.5 py-1 hover:bg-ink/90 disabled:opacity-50"
+                            >
+                              Recibir
+                            </button>
+                          )}
+                          <button onClick={() => setRecibiendo(null)} className={`text-xs text-ink-muted hover:underline ${faltan > 0 ? 'ml-auto' : ''}`}>
                             Cancelar
                           </button>
+                        </div>
+                      )}
+                      {editando && faltan > 0 && (
+                        <div className="mt-2 space-y-2">
+                          <p className="text-xs text-signal-ink">¿Qué pasa con lo que falta ({faltan})?</p>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                              onClick={() => recibirYDejarPendiente(l.id, Number(recibiendo.cantidad))}
+                              disabled={confirmando}
+                              className="flex-1 text-xs font-medium bg-ink text-white rounded px-2.5 py-2 hover:bg-ink/90 disabled:opacity-50"
+                            >
+                              Llegará después: dejar pendiente
+                            </button>
+                            <button
+                              onClick={() => confirmarLinea(l.id, Number(recibiendo.cantidad))}
+                              disabled={confirmando}
+                              className="flex-1 text-xs font-medium border border-line text-ink rounded px-2.5 py-2 hover:bg-stone-100 disabled:opacity-50"
+                            >
+                              No llegará: cerrar con faltante
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -299,6 +344,14 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
           </div>
         </div>
       </div>
+
+      {agregando && (
+        <ImportacionForm
+          importacion={datos}
+          onClose={() => { setAgregando(false); cargar(); onCambio() }}
+          onSaved={() => { setAgregando(false); cargar(); onCambio() }}
+        />
+      )}
     </div>
   )
 }

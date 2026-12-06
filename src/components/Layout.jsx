@@ -11,6 +11,8 @@ const linksBase = [
   { to: '/productos', label: 'Productos', icon: IconBox, principal: true },
   { to: '/movimientos', label: 'Movimientos', corto: 'Movim.', icon: IconArrows, principal: true },
   { to: '/importaciones', label: 'Importaciones', corto: 'Import.', icon: IconShip, principal: true },
+  { to: '/reposicion', label: 'Reposición', icon: IconCarrito },
+  { to: '/conteo', label: 'Conteo físico', icon: IconConteo },
   { to: '/almacenes', label: 'Almacenes', icon: IconWarehouse },
   { to: '/categorias', label: 'Categorías', icon: IconTag },
   { to: '/calidad', label: 'Calidad de datos', icon: IconLista },
@@ -244,6 +246,22 @@ function IconTag(props) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
       <path d="M20.6 12.6 12.7 20.5a2 2 0 0 1-2.8 0l-6.4-6.4a2 2 0 0 1 0-2.8L11.4 3.4A2 2 0 0 1 12.8 3H19a2 2 0 0 1 2 2v6.2a2 2 0 0 1-.4 1.4Z" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="15" cy="8" r="1.5" />
+    </svg>
+  )
+}
+function IconCarrito(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <path d="M3 4h2l2.5 11h10L20 7H6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="9" cy="19" r="1.5" />
+      <circle cx="16" cy="19" r="1.5" />
+    </svg>
+  )
+}
+function IconConteo(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v4H9zM9 14l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

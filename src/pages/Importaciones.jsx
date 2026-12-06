@@ -6,6 +6,7 @@ import ImportacionForm from '../components/ImportacionForm'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloListadoImportaciones, opcionesDescarga } from '../lib/reportes'
 import { useAuth } from '../context/AuthContext'
+import { tiempoDeLlegada } from '../lib/formato'
 import Cargando from '../components/Cargando'
 
 const POR_PAGINA = 10
@@ -119,9 +120,7 @@ export default function Importaciones() {
         <>
           <div className="bg-white border border-line rounded-lg divide-y divide-line">
             {paginadas.map((i) => {
-              const dias = i.fecha_llegada_estimada
-                ? Math.ceil((new Date(i.fecha_llegada_estimada) - new Date(new Date().toDateString())) / 86400000)
-                : null
+              const llegada = i.estado === 'confirmado' ? null : tiempoDeLlegada(i.fecha_llegada_estimada)
               return (
                 <button
                   key={i.id}
@@ -148,9 +147,9 @@ export default function Importaciones() {
                       )}
                     </p>
                   </div>
-                  {dias !== null && i.estado !== 'confirmado' && (
-                    <span className={`text-xs font-mono shrink-0 ${dias <= 3 ? 'text-danger' : 'text-ink-muted'}`}>
-                      {dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}
+                  {llegada && (
+                    <span className={`text-xs font-mono shrink-0 ${llegada.urgente ? 'text-danger' : 'text-ink-muted'}`}>
+                      {llegada.texto}
                     </span>
                   )}
                 </button>

@@ -186,18 +186,42 @@ export default function MovimientoDetalle({ movimiento, onClose, onConfirmarLleg
                 onChange={(e) => setCantidadRecibida(e.target.value)}
                 className="w-full campo px-3 py-2 text-sm font-mono"
               />
-              {cantidadValida && Number(cantidadRecibida) !== m.cantidad && (
-                <p className="text-xs text-signal-ink">
-                  Se pidieron {m.cantidad}. Quedará registrada la diferencia y el stock sumará {cantidadRecibida}.
-                </p>
+              {cantidadValida && Number(cantidadRecibida) < m.cantidad ? (
+                <>
+                  <p className="text-xs text-signal-ink">
+                    Se pidieron {m.cantidad} y el stock sumará {cantidadRecibida}. ¿Qué pasa con lo que falta ({m.cantidad - Number(cantidadRecibida)})?
+                  </p>
+                  <button
+                    onClick={() => ejecutar(() => onConfirmarLlegada(m.id, Number(cantidadRecibida), true))}
+                    disabled={procesando}
+                    className="w-full boton-principal py-2.5"
+                  >
+                    {procesando ? 'Confirmando...' : 'Llegará después: dejar pendiente'}
+                  </button>
+                  <button
+                    onClick={() => ejecutar(() => onConfirmarLlegada(m.id, Number(cantidadRecibida), false))}
+                    disabled={procesando}
+                    className="w-full border border-line rounded-md py-2.5 text-sm font-medium text-ink hover:bg-stone-100 transition disabled:opacity-50"
+                  >
+                    No llegará: cerrar con faltante
+                  </button>
+                </>
+              ) : (
+                <>
+                  {cantidadValida && Number(cantidadRecibida) > m.cantidad && (
+                    <p className="text-xs text-signal-ink">
+                      Se pidieron {m.cantidad}. Quedará registrada la diferencia y el stock sumará {cantidadRecibida}.
+                    </p>
+                  )}
+                  <button
+                    onClick={() => ejecutar(() => onConfirmarLlegada(m.id, Number(cantidadRecibida), false))}
+                    disabled={!cantidadValida || procesando}
+                    className="w-full boton-principal py-2.5"
+                  >
+                    {procesando ? 'Confirmando...' : 'Confirmar llegada al almacén'}
+                  </button>
+                </>
               )}
-              <button
-                onClick={() => ejecutar(() => onConfirmarLlegada(m.id, Number(cantidadRecibida)))}
-                disabled={!cantidadValida || procesando}
-                className="w-full boton-principal py-2.5"
-              >
-                {procesando ? 'Confirmando...' : 'Confirmar llegada al almacén'}
-              </button>
             </div>
           )}
 

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import MovimientoForm from '../components/MovimientoForm'
 import MovimientoDetalle from '../components/MovimientoDetalle'
 import SelectorProducto from '../components/SelectorProducto'
 import Paginador from '../components/Paginador'
 import BotonDescarga from '../components/BotonDescarga'
 import { modeloMovimientos, opcionesDescarga } from '../lib/reportes'
+import { recibirParcial, traducirError } from '../lib/recepcion'
 import { fechaCorta } from '../lib/pdf'
 import Cargando from '../components/Cargando'
 
@@ -13,14 +15,13 @@ const SELECT_MOVIMIENTO = '*, productos(nombre, unidad, tipo, sku), almacenes:al
 const POR_PAGINA = 15
 
 export default function Movimientos() {
-  const { user, perfil, esAdmin } = useAuth()
+  const { perfil, esAdmin } = useAuth()
   const [movimientos, setMovimientos] = useState([])
   const [totalMovimientos, setTotalMovimientos] = useState(0)
   const [productos, setProductos] = useState([])
   const [almacenes, setAlmacenes] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
-  const [ok, setOk] = useState('')
   const [movimientoDetalle, setMovimientoDetalle] = useState(null)
 
   // Filtros del historial
@@ -30,23 +31,8 @@ export default function Movimientos() {
   const [fechaHasta, setFechaHasta] = useState('')
   const [pagina, setPagina] = useState(1)
 
-  const [form, setForm] = useState({
-    producto_id: '',
-    tipo: 'salida', // entrada | salida | transferencia
-    cantidad: 1,
-    almacen_id: '',
-    almacen_origen_id: '',
-    almacen_destino_id: '',
-    en_transito: false,
-    codigo_importacion: '',
-    proveedor_importacion: '',
-    fecha_llegada_estimada: '',
-    motivo: '',
-    numero_comprobante: '',
-    nota: '',
-  })
-  const [guardando, setGuardando] = useState(false)
-  const [stockProducto, setStockProducto] = useState({}) // almacen_id -> cantidad disponible
+  // En celular el formulario y el historial van en pestañas; en computadora se ven juntos
+  const [vista, setVista] = useState('registrar')
   const [importacionesExistentes, setImportacionesExistentes] = useState([]) // para autocompletar código
 
   async function cargarListasBase() {
@@ -105,145 +91,15 @@ export default function Movimientos() {
     setPagina(1)
   }
 
-  const productoSeleccionado = productos.find((p) => p.id === form.producto_id)
-  const esKit = productoSeleccionado?.tipo === 'kit'
-
-  const importacionCoincidente = importacionesExistentes.find(
-    (i) => i.codigo.trim().toLowerCase() === form.codigo_importacion.trim().toLowerCase()
-  )
-
-  // Carga el stock disponible del producto elegido, por almacén
-  // (para productos simples: stock real / para kits: cuántos se pueden armar)
-  useEffect(() => {
-    async function cargarStock() {
-      if (!form.producto_id) { setStockProducto({}); return }
-      if (esKit) {
-        const { data } = await supabase.from('kits_disponibilidad').select('almacen_id, disponible').eq('kit_id', form.producto_id)
-        const mapa = {}
-        ;(data ?? []).forEach((d) => { mapa[d.almacen_id] = d.disponible })
-        setStockProducto(mapa)
-      } else {
-        const { data } = await supabase.from('stock_almacen').select('almacen_id, cantidad').eq('producto_id', form.producto_id)
-        const mapa = {}
-        ;(data ?? []).forEach((s) => { mapa[s.almacen_id] = s.cantidad })
-        setStockProducto(mapa)
-      }
-    }
-    cargarStock()
-  }, [form.producto_id, esKit])
-
-  function actualizar(campo, valor) {
-    setForm((f) => ({ ...f, [campo]: valor }))
-  }
-
-  function disponibleEn(almacenId) {
-    if (!almacenId) return null
-    return stockProducto[almacenId] ?? 0
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-    setOk('')
-
-    if (!form.producto_id) { setError('Selecciona un producto.'); return }
-    if (esKit && form.tipo === 'entrada') { setError('Los kits no reciben entradas directas.'); return }
-    if (esKit && form.tipo === 'transferencia') { setError('Los kits no se transfieren; transfiere sus piezas por separado.'); return }
-
-    if (form.tipo === 'transferencia') {
-      if (!form.almacen_origen_id || !form.almacen_destino_id) { setError('Selecciona almacén de origen y de destino.'); return }
-      if (form.almacen_origen_id === form.almacen_destino_id) { setError('El almacén de origen y destino deben ser distintos.'); return }
-      const disponible = disponibleEn(form.almacen_origen_id)
-      if (Number(form.cantidad) > disponible) {
-        setError(`Solo hay ${disponible} ${productoSeleccionado?.unidad ?? ''} disponibles en el almacén de origen.`)
-        return
-      }
-    } else {
-      if (!form.almacen_id) { setError('Selecciona un almacén.'); return }
-      if (form.tipo === 'salida') {
-        const disponible = disponibleEn(form.almacen_id)
-        if (Number(form.cantidad) > disponible) {
-          setError(esKit
-            ? `Solo se pueden armar ${disponible} kits con el stock de ese almacén.`
-            : `Solo hay ${disponible} ${productoSeleccionado?.unidad ?? ''} disponibles en ese almacén.`)
-          return
-        }
-      }
-    }
-
-    if (form.tipo === 'entrada' && form.en_transito) {
-      if (!form.codigo_importacion.trim()) { setError('Indica el código de importación.'); return }
-      if (!importacionCoincidente && !form.fecha_llegada_estimada) {
-        setError('Es un código de importación nuevo: indica la fecha estimada de llegada.')
-        return
-      }
-    }
-
-    setGuardando(true)
-
-    let importacionId = importacionCoincidente?.id ?? null
-    let fechaLlegada = importacionCoincidente?.fecha_llegada_estimada ?? form.fecha_llegada_estimada
-
-    // Si el código es nuevo, primero creamos la importación
-    if (form.tipo === 'entrada' && form.en_transito && !importacionCoincidente) {
-      const { data: nuevaImportacion, error: errorImportacion } = await supabase
-        .from('importaciones')
-        .insert({
-          codigo: form.codigo_importacion.trim(),
-          proveedor: form.proveedor_importacion.trim() || null,
-          fecha_llegada_estimada: form.fecha_llegada_estimada,
-          usuario_id: user.id,
-        })
-        .select()
-        .single()
-
-      if (errorImportacion) {
-        setError(errorImportacion.message.includes('duplicate') ? 'Ya existe una importación con ese código.' : errorImportacion.message)
-        setGuardando(false)
-        return
-      }
-      importacionId = nuevaImportacion.id
-      fechaLlegada = nuevaImportacion.fecha_llegada_estimada
-    }
-
-    const payload = {
-      producto_id: form.producto_id,
-      tipo: form.tipo,
-      cantidad: Number(form.cantidad),
-      motivo: form.motivo.trim() || null,
-      numero_comprobante: form.numero_comprobante.trim() || null,
-      nota: form.nota.trim() || null,
-      usuario_id: user.id,
-    }
-
-    if (form.tipo === 'transferencia') {
-      payload.almacen_origen_id = form.almacen_origen_id
-      payload.almacen_destino_id = form.almacen_destino_id
-    } else {
-      payload.almacen_id = form.almacen_id
-      if (form.tipo === 'entrada') {
-        payload.estado = form.en_transito ? 'en_transito' : 'confirmado'
-        if (form.en_transito) {
-          payload.fecha_llegada_estimada = fechaLlegada
-          payload.importacion_id = importacionId
-        }
-      }
-    }
-
-    const { error } = await supabase.from('movimientos').insert(payload)
-
-    if (error) {
-      setError(error.message.includes('STOCK_INSUFICIENTE') ? 'No se pudo registrar: no hay suficiente stock en ese almacén.' : error.message)
-    } else {
-      setOk('Movimiento registrado.')
-      setForm({ producto_id: '', tipo: 'salida', cantidad: 1, almacen_id: '', almacen_origen_id: '', almacen_destino_id: '', en_transito: false, codigo_importacion: '', proveedor_importacion: '', fecha_llegada_estimada: '', motivo: '', numero_comprobante: '', nota: '' })
-      cargarListasBase()
+  // dejarPendiente: lo que no llegó queda en tránsito, en vez de cerrarse como faltante
+  async function confirmarLlegada(id, cantidadRecibida, dejarPendiente) {
+    if (dejarPendiente) {
+      const fallo = await recibirParcial(id, cantidadRecibida)
+      if (fallo) return fallo
+      setMovimientoDetalle(null)
       cargarMovimientos()
+      return
     }
-    setGuardando(false)
-  }
-
-  async function confirmarLlegada(id, cantidadRecibida) {
     // Solo si sigue en tránsito: evita cambiar la cantidad de algo ya recibido (doble clic, dos usuarios)
     const { error } = await supabase
       .from('movimientos')
@@ -265,15 +121,6 @@ export default function Movimientos() {
     cargarListasBase()
   }
 
-  // Los errores del servidor vienen como "CODIGO: mensaje"
-  function traducirError(mensaje) {
-    if (mensaje.includes('STOCK_INSUFICIENTE')) {
-      return 'No se puede: el stock de ese almacén quedaría negativo (por ejemplo, las unidades ya salieron).'
-    }
-    const separador = mensaje.indexOf(': ')
-    return /^[A-Z_]+:/.test(mensaje) ? mensaje.slice(separador + 2) : mensaje
-  }
-
   const totalPaginas = Math.max(1, Math.ceil(totalMovimientos / POR_PAGINA))
 
   return (
@@ -281,237 +128,34 @@ export default function Movimientos() {
       <h2 className="text-2xl font-semibold text-ink mb-1">Movimientos</h2>
       <p className="text-sm text-ink-muted mb-6">Registra entradas, salidas y transferencias entre almacenes.</p>
 
+      <div className="md:hidden flex rounded-md bg-stone-100 p-1 mb-4">
+        {[['registrar', 'Registrar'], ['historial', 'Historial']].map(([valor, etiqueta]) => (
+          <button
+            key={valor}
+            type="button"
+            aria-pressed={vista === valor}
+            onClick={() => setVista(valor)}
+            className={`flex-1 py-2 text-sm font-medium rounded transition ${vista === valor ? 'bg-white shadow-sm text-ink' : 'text-ink-muted'}`}
+          >
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+
       <div className="grid md:grid-cols-[380px_1fr] gap-6">
         {/* Formulario */}
-        <div className="bg-white border border-line rounded-lg p-5 h-fit">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex rounded-md bg-stone-100 p-1">
-              {['entrada', 'salida', 'transferencia'].map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => actualizar('tipo', t)}
-                  className={`flex-1 py-2 text-xs font-medium rounded capitalize transition ${
-                    form.tipo === t
-                      ? `bg-white shadow-sm ${t === 'entrada' ? 'text-success' : t === 'salida' ? 'text-danger' : 'text-signal-ink'}`
-                      : 'text-ink-muted'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <label htmlFor="mov-producto" className="block text-sm font-medium text-ink mb-1.5">Producto</label>
-              <SelectorProducto id="mov-producto"
-                productos={productos}
-                value={form.producto_id}
-                onChange={(id) => actualizar('producto_id', id)}
-                placeholder="Busca por nombre o SKU..."
-              />
-              {esKit && form.tipo === 'entrada' && <p className="text-xs text-danger mt-1.5">Los kits no reciben entradas directas.</p>}
-              {esKit && form.tipo === 'transferencia' && <p className="text-xs text-danger mt-1.5">Los kits no se transfieren directamente.</p>}
-              {esKit && form.tipo === 'salida' && <p className="text-xs text-ink-muted mt-1.5">Se descontará el stock de cada pieza, en el almacén elegido.</p>}
-            </div>
-
-            {form.tipo === 'transferencia' ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="mov-desde" className="block text-sm font-medium text-ink mb-1.5">Desde</label>
-                  <select id="mov-desde"
-                    value={form.almacen_origen_id}
-                    onChange={(e) => {
-                      const origen = e.target.value
-                      // Origen y destino no pueden ser el mismo almacén
-                      setForm((f) => ({ ...f, almacen_origen_id: origen, almacen_destino_id: f.almacen_destino_id === origen ? '' : f.almacen_destino_id }))
-                    }}
-                    className="w-full campo px-3 py-2 text-sm"
-                  >
-                    <option value="">Elige...</option>
-                    {almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-                  </select>
-                  {form.producto_id && form.almacen_origen_id && (
-                    <p className={`text-xs mt-1 ${disponibleEn(form.almacen_origen_id) === 0 ? 'text-danger' : 'text-ink-muted'}`}>
-                      Disponible: {disponibleEn(form.almacen_origen_id)} {productoSeleccionado?.unidad}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label htmlFor="mov-hacia" className="block text-sm font-medium text-ink mb-1.5">Hacia</label>
-                  <select id="mov-hacia"
-                    value={form.almacen_destino_id}
-                    onChange={(e) => actualizar('almacen_destino_id', e.target.value)}
-                    className="w-full campo px-3 py-2 text-sm"
-                  >
-                    <option value="">Elige...</option>
-                    {almacenes
-                      .filter((a) => a.id !== form.almacen_origen_id)
-                      .map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-                  </select>
-                  {form.producto_id && form.almacen_destino_id && (
-                    <p className="text-xs mt-1 text-ink-muted">
-                      Actualmente: {disponibleEn(form.almacen_destino_id)} {productoSeleccionado?.unidad}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="mov-almacen" className="block text-sm font-medium text-ink mb-1.5">Almacén</label>
-                <select id="mov-almacen"
-                  value={form.almacen_id}
-                  onChange={(e) => actualizar('almacen_id', e.target.value)}
-                  className="w-full campo px-3 py-2 text-sm"
-                >
-                  <option value="">Elige un almacén...</option>
-                  {almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-                </select>
-                {form.tipo === 'salida' && form.producto_id && form.almacen_id && (
-                  <p className={`text-xs mt-1 ${disponibleEn(form.almacen_id) === 0 ? 'text-danger' : 'text-ink-muted'}`}>
-                    Disponible: {disponibleEn(form.almacen_id)} {productoSeleccionado?.unidad}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="mov-cantidad" className="block text-sm font-medium text-ink mb-1.5">Cantidad</label>
-              <input id="mov-cantidad"
-                type="number" min="1"
-                value={form.cantidad}
-                onChange={(e) => actualizar('cantidad', e.target.value)}
-                className="w-full campo px-3 py-2 text-sm"
-              />
-            </div>
-
-            {form.tipo === 'entrada' && !esKit && (
-              <div className="space-y-3">
-                <label className="flex items-center gap-2 bg-stone rounded-md px-3 py-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.en_transito}
-                    onChange={(e) => actualizar('en_transito', e.target.checked)}
-                    className="rounded border-line"
-                  />
-                  <span className="text-sm text-ink">Está en tránsito (importación en camino, aún no llega al almacén)</span>
-                </label>
-
-                {form.en_transito && (
-                  <div className="space-y-3 border-l-2 border-signal/30 pl-3">
-                    <div>
-                      <label htmlFor="mov-codigo-imp" className="block text-sm font-medium text-ink mb-1.5">Código de importación</label>
-                      <input id="mov-codigo-imp"
-                        list="codigos-importacion"
-                        value={form.codigo_importacion}
-                        onChange={(e) => actualizar('codigo_importacion', e.target.value)}
-                        placeholder="ej. IMP-2026-014"
-                        className="w-full campo px-3 py-2 text-sm font-mono"
-                      />
-                      <datalist id="codigos-importacion">
-                        {importacionesExistentes.map((i) => <option key={i.id} value={i.codigo} />)}
-                      </datalist>
-                      {importacionCoincidente ? (
-                        <p className="text-xs text-success mt-1.5">
-                          Importación existente{importacionCoincidente.proveedor && <> · {importacionCoincidente.proveedor}</>}
-                          {importacionCoincidente.fecha_llegada_estimada && (
-                            <> · llega {new Date(importacionCoincidente.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}</>
-                          )}
-                        </p>
-                      ) : form.codigo_importacion.trim() ? (
-                        <p className="text-xs text-ink-muted mt-1.5">Código nuevo: se creará una importación con estos datos.</p>
-                      ) : null}
-                    </div>
-
-                    {!importacionCoincidente && form.codigo_importacion.trim() && (
-                      <>
-                        <div>
-                          <label htmlFor="mov-proveedor" className="block text-sm font-medium text-ink mb-1.5">Proveedor (opcional)</label>
-                          <input id="mov-proveedor"
-                            value={form.proveedor_importacion}
-                            onChange={(e) => actualizar('proveedor_importacion', e.target.value)}
-                            className="w-full campo px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="mov-fecha-llegada" className="block text-sm font-medium text-ink mb-1.5">Fecha estimada de llegada</label>
-                          <input id="mov-fecha-llegada"
-                            type="date"
-                            value={form.fecha_llegada_estimada}
-                            onChange={(e) => actualizar('fecha_llegada_estimada', e.target.value)}
-                            min={new Date().toISOString().split('T')[0]}
-                            className="w-full campo px-3 py-2 text-sm"
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="mov-motivo" className="block text-sm font-medium text-ink">Motivo</label>
-                {form.tipo === 'salida' && (
-                  <button
-                    type="button"
-                    onClick={() => actualizar('motivo', form.motivo.trim().toLowerCase() === 'venta' ? '' : 'Venta')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium border transition ${
-                      form.motivo.trim().toLowerCase() === 'venta'
-                        ? 'bg-signal/10 border-signal/30 text-signal-ink'
-                        : 'border-line text-ink-muted hover:bg-stone-100'
-                    }`}
-                  >
-                    Venta
-                  </button>
-                )}
-              </div>
-              <input id="mov-motivo"
-                value={form.motivo}
-                onChange={(e) => actualizar('motivo', e.target.value)}
-                placeholder={form.tipo === 'entrada' ? 'Compra a proveedor' : form.tipo === 'salida' ? 'Venta' : 'Reposición de stock'}
-                className="w-full campo px-3 py-2 text-sm"
-              />
-            </div>
-
-            {form.tipo === 'salida' && form.motivo.trim().toLowerCase() === 'venta' && (
-              <div>
-                <label htmlFor="mov-comprobante" className="block text-sm font-medium text-ink mb-1.5">N° de factura o comprobante</label>
-                <input id="mov-comprobante"
-                  value={form.numero_comprobante}
-                  onChange={(e) => actualizar('numero_comprobante', e.target.value)}
-                  placeholder="ej. F001-00123"
-                  className="w-full campo px-3 py-2 text-sm font-mono"
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="mov-nota" className="block text-sm font-medium text-ink mb-1.5">Nota (opcional)</label>
-              <textarea id="mov-nota"
-                value={form.nota}
-                onChange={(e) => actualizar('nota', e.target.value)}
-                rows={2}
-                className="w-full campo px-3 py-2 text-sm resize-none"
-              />
-            </div>
-
-            {error && <p className="text-sm text-danger">{error}</p>}
-            {ok && <p className="text-sm text-success">{ok}</p>}
-
-            <button
-              type="submit"
-              disabled={guardando}
-              className="w-full boton-principal py-2.5"
-            >
-              {guardando ? 'Registrando...' : 'Registrar movimiento'}
-            </button>
-          </form>
+        <div className={`bg-white border border-line rounded-lg p-5 h-fit min-w-0 ${vista === 'registrar' ? '' : 'hidden md:block'}`}>
+          {error && <p role="alert" className="text-sm text-danger mb-4">{error}</p>}
+          <MovimientoForm
+            productos={productos}
+            almacenes={almacenes}
+            importaciones={importacionesExistentes}
+            onRegistrado={() => { cargarListasBase(); cargarMovimientos() }}
+          />
         </div>
 
         {/* Historial */}
-        <div>
+        <div className={`min-w-0 ${vista === 'historial' ? '' : 'hidden md:block'}`}>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wide">Historial</h3>
             <div className="flex items-center gap-3">

@@ -31,8 +31,13 @@ function cerrarSesionVencida(motivo) {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined) // undefined = cargando, null = sin sesión
-  const [perfil, setPerfil] = useState(null) // { nombre, rol }
-  const [perfilCargando, setPerfilCargando] = useState(true)
+  // Perfil leído y de qué usuario es: { usuarioId, datos: { nombre, rol } | null }
+  const [perfilLeido, setPerfilLeido] = useState(null)
+  const usuarioId = session?.user?.id
+  const perfilAlDia = Boolean(usuarioId) && perfilLeido?.usuarioId === usuarioId
+  const perfil = perfilAlDia ? perfilLeido.datos : null
+  // Mientras no se sepa el rol, las páginas de administrador esperan en vez de mandar al Resumen
+  const perfilCargando = session === undefined || (Boolean(usuarioId) && !perfilAlDia)
 
   useEffect(() => {
     function aplicar(nuevaSesion) {
@@ -72,22 +77,18 @@ export function AuthProvider({ children }) {
 
   // Cuando hay sesión, cargamos su rol (admin/empleado) desde la tabla usuarios
   useEffect(() => {
-    if (!session?.user?.id) {
-      setPerfil(null)
-      setPerfilCargando(false)
-      return
-    }
-    setPerfilCargando(true)
+    if (!usuarioId) { setPerfilLeido(null); return }
+    let vigente = true
     supabase
       .from('usuarios')
       .select('nombre, rol')
-      .eq('id', session.user.id)
+      .eq('id', usuarioId)
       .single()
       .then(({ data }) => {
-        setPerfil(data ?? null)
-        setPerfilCargando(false)
+        if (vigente) setPerfilLeido({ usuarioId, datos: data ?? null })
       })
-  }, [session?.user?.id])
+    return () => { vigente = false }
+  }, [usuarioId])
 
   const signOut = () => supabase.auth.signOut()
 
