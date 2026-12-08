@@ -20,7 +20,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
   const { perfil, esAdmin } = useAuth()
   // Datos generales de la importación (se pueden editar)
   const [datos, setDatos] = useState(importacion)
-  // Formulario de edición (solo administradores): { codigo, proveedor, fecha }
+  // Formulario de edición: { codigo, referencia, proveedor, fecha, soloFecha }. Los empleados solo cambian la fecha
   const [editando, setEditando] = useState(null)
   const [guardando, setGuardando] = useState(false)
   const [lineas, setLineas] = useState([])
@@ -86,14 +86,27 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
     setConfirmando(false)
   }
 
+  function abrirEdicion(soloFecha) {
+    setError('')
+    setEditando({
+      codigo: datos.codigo,
+      referencia: datos.codigo_referencia ?? '',
+      proveedor: datos.proveedor ?? '',
+      fecha: datos.fecha_llegada_estimada ?? '',
+      soloFecha,
+    })
+  }
+
   async function guardarEdicion() {
     const codigo = editando.codigo.trim()
     if (!codigo) { setError('El código no puede quedar vacío.'); return }
     if (!editando.fecha) { setError('Indica la fecha estimada de llegada.'); return }
     setGuardando(true)
     setError('')
-    const cambios = {
+    // "Cambiar fecha" no toca los demás datos
+    const cambios = editando.soloFecha ? { fecha_llegada_estimada: editando.fecha } : {
       codigo,
+      codigo_referencia: editando.referencia.trim() || null,
       proveedor: editando.proveedor.trim() || null,
       fecha_llegada_estimada: editando.fecha,
     }
@@ -136,6 +149,9 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                 {ETIQUETA_ESTADO[estado].texto}
               </span>
             </div>
+            {datos.codigo_referencia && (
+              <p className="text-xs text-ink-muted">Ref. <span className="font-mono text-ink">{datos.codigo_referencia}</span></p>
+            )}
             <p className="text-xs text-ink-muted">
               {datos.proveedor && <>{datos.proveedor} · </>}
               {estado === 'confirmado' && datos.ultima_recepcion ? (
@@ -144,11 +160,16 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                 <>llegada prevista {new Date(datos.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { dateStyle: 'medium' })}</>
               )}
             </p>
+            {!editando && !cargando && estado !== 'confirmado' && (
+              <button onClick={() => abrirEdicion(true)} className="text-xs font-medium text-signal-ink hover:underline py-1">
+                Cambiar fecha de llegada
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {esAdmin && !editando && (
               <button
-                onClick={() => setEditando({ codigo: datos.codigo, proveedor: datos.proveedor ?? '', fecha: datos.fecha_llegada_estimada ?? '' })}
+                onClick={() => abrirEdicion(false)}
                 className="text-xs font-medium text-signal-ink hover:underline"
               >
                 Editar
@@ -163,13 +184,26 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
 
           {editando && (
             <div className="border border-line rounded-md p-3 space-y-3 bg-stone-100/40">
-              <p className="text-xs font-medium text-ink-muted uppercase tracking-wide">Editar importación</p>
+              <p className="text-xs font-medium text-ink-muted uppercase tracking-wide">
+                {editando.soloFecha ? 'Cambiar fecha de llegada' : 'Editar importación'}
+              </p>
+              {!editando.soloFecha && (<>
               <div>
                 <label htmlFor="edit-codigo" className="block text-xs text-ink-muted mb-1">Código</label>
                 <input
                   id="edit-codigo"
                   value={editando.codigo}
                   onChange={(e) => setEditando({ ...editando, codigo: e.target.value })}
+                  className="w-full campo px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-referencia" className="block text-xs text-ink-muted mb-1">Código de referencia (opcional)</label>
+                <input
+                  id="edit-referencia"
+                  value={editando.referencia}
+                  onChange={(e) => setEditando({ ...editando, referencia: e.target.value })}
+                  placeholder="ej. MK 26449"
                   className="w-full campo px-3 py-2 text-sm font-mono"
                 />
               </div>
@@ -182,6 +216,7 @@ export default function ImportacionDetalle({ importacion, onClose, onCambio }) {
                   className="w-full campo px-3 py-2 text-sm"
                 />
               </div>
+              </>)}
               <div>
                 <label htmlFor="edit-fecha" className="block text-xs text-ink-muted mb-1">Fecha estimada de llegada</label>
                 <input

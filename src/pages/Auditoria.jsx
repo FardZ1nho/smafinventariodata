@@ -36,6 +36,7 @@ const CAMPOS = {
   nombre: { etiqueta: 'Nombre' },
   sku: { etiqueta: 'SKU' },
   codigo: { etiqueta: 'Código' },
+  codigo_referencia: { etiqueta: 'Código de referencia' },
   proveedor: { etiqueta: 'Proveedor' },
   categoria_id: { etiqueta: 'Categoría', tipo: 'categoria' },
   precio_compra: { etiqueta: 'Precio de compra', prefijo: 'S/ ' },

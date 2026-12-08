@@ -138,6 +138,7 @@ export async function modeloImportacion({ importacion, lineas: todas, estado }) 
     archivo: `${titulo} ${importacion.codigo}`,
     datos: [
       ['Código', importacion.codigo],
+      ['Referencia', importacion.codigo_referencia || '-'],
       ['Proveedor', importacion.proveedor || '-'],
       ['Estado', ESTADO_IMPORTACION[estado] ?? estado],
       ['Llegada prevista', fechaCorta(importacion.fecha_llegada_estimada) || '-'],
@@ -162,6 +163,7 @@ export function modeloListadoImportaciones({ importaciones, filtros }) {
       hoja: 'Importaciones',
       columnas: [
         { titulo: 'Código', ancho: 34 },
+        { titulo: 'Referencia', ancho: 28 },
         { titulo: 'Proveedor' },
         { titulo: 'Estado', ancho: 26 },
         { titulo: 'Productos', tipo: 'numero', ancho: 20 },
@@ -172,6 +174,7 @@ export function modeloListadoImportaciones({ importaciones, filtros }) {
       ],
       filas: importaciones.map((i) => [
         i.codigo,
+        i.codigo_referencia || '',
         i.proveedor || '',
         ESTADO_IMPORTACION[i.estado] ?? i.estado,
         i.total_lineas,
@@ -180,7 +183,7 @@ export function modeloListadoImportaciones({ importaciones, filtros }) {
         i.fecha_llegada_estimada,
         i.ultima_recepcion,
       ]),
-      pie: ['Total', `${importaciones.length} importaciones`, '', importaciones.reduce((a, i) => a + i.total_lineas, 0), '', '', '', ''],
+      pie: ['Total', `${importaciones.length} importaciones`, '', '', importaciones.reduce((a, i) => a + i.total_lineas, 0), '', '', '', ''],
       vacio: 'No hay importaciones con esos filtros.',
     }],
   }

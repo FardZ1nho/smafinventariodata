@@ -17,7 +17,7 @@ export default function ImportacionForm({ importacion = null, onClose, onSaved }
   const [almacenes, setAlmacenes] = useState([])
   const [existentes, setExistentes] = useState([])
   const [cargando, setCargando] = useState(true)
-  const [form, setForm] = useState({ codigo: '', proveedor: '', fecha: '', almacen_id: '' })
+  const [form, setForm] = useState({ codigo: '', referencia: '', proveedor: '', fecha: '', almacen_id: '' })
   const [lineas, setLineas] = useState([])
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -49,7 +49,7 @@ export default function ImportacionForm({ importacion = null, onClose, onSaved }
 
   function intentarCerrar() {
     if (guardando) return
-    const hayDatos = lineas.length > 0 || form.codigo.trim() || form.proveedor.trim()
+    const hayDatos = lineas.length > 0 || form.codigo.trim() || form.referencia.trim() || form.proveedor.trim()
     if (hayDatos && !confirm('¿Salir sin guardar? Se perderá lo que escribiste.')) return
     onClose()
   }
@@ -86,6 +86,7 @@ export default function ImportacionForm({ importacion = null, onClose, onSaved }
   async function guardarCabecera() {
     const cabecera = {
       codigo: form.codigo.trim(),
+      codigo_referencia: form.referencia.trim() || null,
       proveedor: form.proveedor.trim() || null,
       fecha_llegada_estimada: form.fecha,
     }
@@ -155,6 +156,16 @@ export default function ImportacionForm({ importacion = null, onClose, onSaved }
                   {codigoRepetido && (
                     <p className="text-xs text-danger mt-1">Ese código ya existe. Para sumarle productos, ábrela en la lista y usa "Agregar productos".</p>
                   )}
+                </div>
+                <div>
+                  <label htmlFor="imp-referencia" className="block text-sm font-medium text-ink mb-1.5">Código de referencia (opcional)</label>
+                  <input
+                    id="imp-referencia"
+                    value={form.referencia}
+                    onChange={(e) => actualizar('referencia', e.target.value)}
+                    placeholder="ej. MK 26449"
+                    className="w-full campo px-3 py-2 text-sm font-mono"
+                  />
                 </div>
                 <div>
                   <label htmlFor="imp-proveedor" className="block text-sm font-medium text-ink mb-1.5">Proveedor (opcional)</label>

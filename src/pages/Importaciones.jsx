@@ -51,6 +51,7 @@ export default function Importaciones() {
   const filtradas = importaciones.filter((i) => {
     const coincideTexto =
       i.codigo.toLowerCase().includes(busqueda.toLowerCase()) ||
+      (i.codigo_referencia ?? '').toLowerCase().includes(busqueda.toLowerCase()) ||
       (i.proveedor ?? '').toLowerCase().includes(busqueda.toLowerCase())
     const coincideEstado = filtroEstado === 'todas' || i.estado === filtroEstado
     return coincideTexto && coincideEstado
@@ -93,7 +94,7 @@ export default function Importaciones() {
         <input
           value={busqueda}
           onChange={(e) => actualizarFiltro(setBusqueda, e.target.value)}
-          placeholder="Buscar por código o proveedor..."
+          placeholder="Buscar por código, referencia o proveedor..."
           className="flex-1 campo px-3 py-2 text-sm"
         />
         <div className="flex rounded-md bg-stone-100 p-1 w-fit flex-wrap">
@@ -135,6 +136,7 @@ export default function Importaciones() {
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted mt-0.5">
+                      {i.codigo_referencia && <>Ref. <span className="font-mono">{i.codigo_referencia}</span> · </>}
                       {i.proveedor && <>{i.proveedor} · </>}
                       {i.total_lineas} producto{i.total_lineas === 1 ? '' : 's'} · {i.total_unidades} unidades
                       {i.unidades_esperadas != null && i.unidades_esperadas !== i.total_unidades && (

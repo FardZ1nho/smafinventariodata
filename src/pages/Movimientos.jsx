@@ -39,7 +39,7 @@ export default function Movimientos() {
     const [{ data: prods }, { data: alms }, { data: imps }] = await Promise.all([
       supabase.from('productos').select('id, nombre, tipo, unidad, sku').eq('activo', true).order('nombre'),
       supabase.from('almacenes').select('id, nombre').eq('activo', true).order('nombre'),
-      supabase.from('importaciones').select('id, codigo, proveedor, fecha_llegada_estimada').order('created_at', { ascending: false }),
+      supabase.from('importaciones').select('id, codigo, codigo_referencia, proveedor, fecha_llegada_estimada').order('created_at', { ascending: false }),
     ])
     setProductos(prods ?? [])
     setAlmacenes(alms ?? [])

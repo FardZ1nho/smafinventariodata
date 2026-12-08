@@ -11,6 +11,7 @@ const VACIO = {
   almacen_destino_id: '',
   en_transito: false,
   codigo_importacion: '',
+  referencia_importacion: '',
   proveedor_importacion: '',
   fecha_llegada_estimada: '',
   motivo: '',
@@ -36,9 +37,13 @@ export default function MovimientoForm({ productos, almacenes, importaciones, on
   const enTransito = form.tipo === 'entrada' && form.en_transito
   const almacenDeSalida = esSalida ? form.almacen_id : esTransferencia ? form.almacen_origen_id : ''
 
-  const importacionCoincidente = importaciones.find(
-    (i) => i.codigo.trim().toLowerCase() === form.codigo_importacion.trim().toLowerCase()
-  )
+  // Se reconoce por su código o, si no hay duda, por el de referencia (ej. MK 26449)
+  const codigoEscrito = form.codigo_importacion.trim().toLowerCase()
+  const porReferencia = codigoEscrito
+    ? importaciones.filter((i) => i.codigo_referencia?.trim().toLowerCase() === codigoEscrito)
+    : []
+  const importacionCoincidente = importaciones.find((i) => i.codigo.trim().toLowerCase() === codigoEscrito)
+    ?? (porReferencia.length === 1 ? porReferencia[0] : undefined)
 
   // Stock del almacén del que salen los productos (en los kits, cuántos se pueden armar)
   useEffect(() => {
@@ -96,6 +101,7 @@ export default function MovimientoForm({ productos, almacenes, importaciones, on
       .from('importaciones')
       .insert({
         codigo: form.codigo_importacion.trim(),
+        codigo_referencia: form.referencia_importacion.trim() || null,
         proveedor: form.proveedor_importacion.trim() || null,
         fecha_llegada_estimada: form.fecha_llegada_estimada,
         usuario_id: user.id,
@@ -264,7 +270,9 @@ export default function MovimientoForm({ productos, almacenes, importaciones, on
                 </datalist>
                 {importacionCoincidente ? (
                   <p className="text-xs text-success mt-1.5">
-                    Importación existente{importacionCoincidente.proveedor && <> · {importacionCoincidente.proveedor}</>}
+                    Importación existente: <span className="font-mono">{importacionCoincidente.codigo}</span>
+                    {importacionCoincidente.codigo_referencia && <> · Ref. {importacionCoincidente.codigo_referencia}</>}
+                    {importacionCoincidente.proveedor && <> · {importacionCoincidente.proveedor}</>}
                     {importacionCoincidente.fecha_llegada_estimada && (
                       <> · llega {new Date(importacionCoincidente.fecha_llegada_estimada + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}</>
                     )}
@@ -276,6 +284,16 @@ export default function MovimientoForm({ productos, almacenes, importaciones, on
 
               {!importacionCoincidente && form.codigo_importacion.trim() && (
                 <>
+                  <div>
+                    <label htmlFor="mov-referencia" className="block text-sm font-medium text-ink mb-1.5">Código de referencia (opcional)</label>
+                    <input
+                      id="mov-referencia"
+                      value={form.referencia_importacion}
+                      onChange={(e) => actualizar('referencia_importacion', e.target.value)}
+                      placeholder="ej. MK 26449"
+                      className="w-full campo px-3 py-2 text-sm font-mono"
+                    />
+                  </div>
                   <div>
                     <label htmlFor="mov-proveedor" className="block text-sm font-medium text-ink mb-1.5">Proveedor (opcional)</label>
                     <input id="mov-proveedor"

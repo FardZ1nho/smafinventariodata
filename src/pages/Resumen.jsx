@@ -139,6 +139,7 @@ export default function Resumen() {
                       )}
                     </div>
                     <p className="text-xs text-ink-muted">
+                      {i.codigo_referencia && <>Ref. <span className="font-mono">{i.codigo_referencia}</span> · </>}
                       {i.proveedor && <>{i.proveedor} · </>}
                       {i.total_lineas} producto{i.total_lineas === 1 ? '' : 's'}
                       {i.fecha_llegada_estimada && (
